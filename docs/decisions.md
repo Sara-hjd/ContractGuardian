@@ -1000,6 +1000,11 @@ modèle), pour être prête si elle est obligatoire.
 ### Décision
 *En attente de l'encadrant.*
 
+### Mise en œuvre par précaution (séance 4, 2026-11-30)
+La comparaison V1/V2 est disponible (`src/cg/comparison/versions.py`, `GET /comparaisons`, onglet « Comparer
+V1/V2 » ; D-032), sans aucun nouveau modèle. Le choix du cahier de référence reste **en attente de
+l'encadrant** ; si la comparaison est obligatoire, il restera à l'évaluer sur des paires de versions réelles.
+
 ---
 
 ## D-022 — LLM de référence de F5 et vérification NLI dans le graphe RAG
@@ -1507,3 +1512,39 @@ Après la déclaration : **plus aucune modification de modèle ou de seuil**.
 - **Date limite proposée pour la relecture d'Ilyas** (condition 2) : **jeudi 2026-12-03, 23:59**. Sans
   relecture à cette date, le gel est déclaré ; ses remarques ultérieures ne pourront plus modifier un
   modèle ou un seuil (seulement la documentation ou l'application). *À accepter par Sara.*
+
+---
+
+## D-032 — Choix techniques de l'application (séance 4, sans modification de modèle)
+
+- **Date** : 2026-11-30
+- **Statut** : **Proposée** (mise en œuvre faite ; à valider par Sara)
+
+### Contexte
+La séance 4 complète l'application (F6, F7) et la documentation, **sans changer aucun modèle ni seuil**
+(D-031 ; vérifié par `tests/test_gel.py`, qui compare les seuils du code à ceux du gel).
+
+### Choix faits
+1. **PDF surligné** : rendu **côté serveur** de chaque page en image (PyMuPDF), avec les rectangles des
+   segments (D-028) colorés par famille et le passage cité encadré en rouge ; pas de lecteur PDF dans le
+   navigateur (aucune nouvelle dépendance). Les PDF importés sont **conservés** dans `data/imports/`
+   (jamais commités) ; les contrats importés avant la séance 4 doivent être réimportés pour être affichés.
+2. **Revue humaine** : table `revues` ; trois statuts (`a_verifier`, `verifie`, `rejete`) pour une clause,
+   une alerte ou une réponse ; statut conservé et repris dans les rapports.
+3. **Traçabilité (F7)** : table `executions` ; chaque question (extractive ou LLM), explication, hypothèse
+   NLI, calcul d'alertes et comparaison enregistre l'entrée, les **versions figées** (`cg.gel`), les
+   **passages récupérés** (segment, page, positions, rangs, scores), le résultat et la durée ; consultable
+   par `GET /executions/{id}` et dans l'interface.
+4. **Rapports** : JSON et PDF (PyMuPDF), avec avertissement, limites, versions, clauses (score,
+   certitude, provenance, revue), alertes, questions posées.
+5. **Limites affichées** : 6 limites (langue et droit, pas d'avis juridique, données d'apprentissage
+   américaines, pas d'OCR, alertes expérimentales, certitude indicative), dans l'interface et les rapports.
+6. **Comparaison V1/V2** (préparée par précaution, D-021) : alignement des segments par `difflib`,
+   « modifié » si similarité ≥ 0,6 ; familles touchées reprises de F2 ; aucun nouveau modèle ; aucune
+   appréciation de la portée juridique.
+7. **MLflow complet** : ajout du critère de choix de F2, du seuil de la confidentialité, des prédictions
+   de la règle F3 v1 et d'une exécution « gel-D031 » (seuils, empreintes, fichiers de dépendances).
+   Les seuils de F2 recalculés sont **identiques** à D-012 (0,27 ; 0,54 ; 0,34).
+
+### Décision
+*À compléter par Sara.*
