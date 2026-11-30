@@ -124,6 +124,20 @@
   **D-022 acceptée** (modèle de référence, NLI dans le graphe, extractif par défaut) ; seuil
   d'abstention à régler avant le gel (séance 2).
 
+## Évaluation finale sur le test (exécution unique, 2026-11-30, D-033 signée)
+
+| Fonctionnalité | Validation | **Test** (IC 95 %) |
+|---|---|---|
+| F2, rappel par annotation (macro) · précision | 0,809 · 0,50 | **0,794 · 0,34 à 0,44** |
+| F2 confidentialité, F1 | 0,862 | **0,839** (0,811–0,863) |
+| F4, macro-F1 | 0,717 | **0,716** (0,693–0,738) |
+| F5 recherche, rappel@5 | 0,602 | **0,618** |
+| F5 RAG, exactitude équilibrée · réponses fausses / données | 0,560 · 0,575 | **0,607** (0,545–0,673) **· 0,553** |
+
+- Les résultats tiennent sur des contrats jamais vus ; la **précision de F2 baisse** (seuils choisis au minimum
+  sur la validation) ; la **résiliation** est la famille la plus faible ; le RAG reste une aide « à vérifier ».
+- **Recette** : critère n° 1 atteint sur un contrat EDGAR de 2024 ; comparaison V1/V2 utile mais bruitée.
+
 ## Séance 5 (2026-11-30, première partie) : gel déclaré, corpus personnel, évaluation finale prête
 
 - **Gel déclaré** (D-031) après relecture d'Ilyas (2026-11-26).

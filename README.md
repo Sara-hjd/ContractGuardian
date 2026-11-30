@@ -153,6 +153,21 @@ pas d'avis juridique ; pages scannées non lues ; alertes expérimentales ; cert
 
 ## Résultats
 
+### Évaluation finale sur le test (exécution unique, 2026-11-30, D-033)
+
+| Fonctionnalité | Mesure | Validation | **Test** (IC 95 %) |
+|---|---|---|---|
+| F2 (3 familles CUAD, modèle retenu) | Rappel par annotation (macro) · F1 par segment | 0,809 · 0,583 | **0,794 · 0,511** |
+| F2 baselines (test) | Rappel par annotation (macro) | — | TF-IDF 0,774 ; mots-clés 0,696 ; BM25 0,352 |
+| F2 confidentialité (ContractNLI) | F1 | 0,862 | **0,839** (0,811–0,863) |
+| F4 NLI (ContractNLI) | Macro-F1 | 0,717 | **0,716** (0,693–0,738) |
+| F5 recherche (hybride BM25) | Rappel@5 · MRR | 0,602 · 0,469 | **0,618 · 0,486** |
+| F5 RAG + vérification NLI | Exactitude équilibrée · réponses fausses / données | 0,560 · 0,575 | **0,607** (0,545–0,673) **· 0,553** |
+
+Rapport brut : `docs/analyses/test_final.md` ; lecture : `docs/analyses/test_final_lecture.md`. La précision de
+F2 baisse sur le test (0,34 à 0,44 au lieu de 0,50) : les clauses détectées restent **à vérifier**.
+
+
 | Fonctionnalité | Jeu d'évaluation | Métrique | Baseline | Modèle final | Date |
 |---|---|---|---|---|---|
 | F2 Extraction | **Validation** CUAD (61 contrats, 8 253 segments) | Macro-F1 (3 familles) | Mots-clés : 0,247 · TF-IDF + rég. log. : **0,669** | — | 2026-11-22 |
