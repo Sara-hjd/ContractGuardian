@@ -16,13 +16,15 @@ import psycopg
 import pymupdf
 
 from cg import config
+from cg.calibration import certitude
 from cg.comparison.alertes import decider_alerte
 from cg.extraction.pipeline import ExtracteurClauses
+from cg.ingestion.metadonnees import enregistrer_metadonnees, lire_metadonnees
 from cg.ingestion.pdf import extraire_pdf, segmenter_pdf
 from cg.explicatif.recherche import rechercher_explicatif
 from cg.recherche.embeddings import Encodeur, vers_pgvector
 from cg.recherche.extractive import repondre
-from cg.recherche.graphe import construire_graphe
+from cg.recherche.graphe import MENTION_EXPLICATION, construire_graphe, construire_graphe_explication
 from cg.recherche.hybride import rechercher
 from cg.recherche.llm import discuter
 from cg.recherche.verification_nli import SEUIL_NLI_RAG, creer_verificateur
@@ -55,6 +57,11 @@ def titre_libre(connexion: psycopg.Connection, titre: str) -> str:
                 return candidat
             n += 1
             candidat = f"{titre} (import {n})"
+
+
+def _arrondi(valeur: float | None) -> float | None:
+    """Arrondit une certitude à 2 décimales (``None`` si aucun calibreur n'est disponible)."""
+    return None if valeur is None else round(valeur, 2)
 
 
 class Services:
@@ -105,6 +112,8 @@ class Services:
             segments = segmenter_pdf(document)
             contrat_id = enregistrer_document(connexion, document, segments, "import",
                                               f"pymupdf-{pymupdf.VersionBind}/blocs", chemin)
+            # D-028 : statut des pages, section et rectangles des segments (le PDF n'est pas gardé).
+            enregistrer_metadonnees(connexion, contrat_id, lire_metadonnees(chemin, document.texte))
         pages_vides = [p.numero for p in document.pages if not document.texte[p.debut:p.fin].strip()]
         with connexion.cursor() as c:
             c.execute("SELECT id, texte FROM segments WHERE contrat_id = %s ORDER BY debut", (contrat_id,))
@@ -134,12 +143,17 @@ class Services:
     def clauses(self, connexion: psycopg.Connection, contrat_id: int) -> list[dict]:
         """Clauses détectées, avec la citation exacte du segment et sa provenance."""
         with connexion.cursor() as c:
-            c.execute("""SELECT r.etiquette, r.score, r.modele, s.id, s.page, s.debut, s.fin, s.texte
+            c.execute("""SELECT r.etiquette, r.score, r.modele, s.id, s.page, s.debut, s.fin, s.texte,
+                                s.section, s.statut_extraction, s.rectangles
                          FROM resultats r JOIN segments s ON s.id = r.segment_id
                          WHERE s.contrat_id = %s AND r.tache = 'extraction'
                          ORDER BY r.etiquette, s.debut""", (contrat_id,))
-            return [{"famille": f, "score": round(sc, 3), "modele": m, "segment_id": sid, "page": p,
-                     "debut": d, "fin": fi, "citation": t} for f, sc, m, sid, p, d, fi, t in c.fetchall()]
+            # D-028 : section, statut d'extraction et rectangles [page, x0, y0, x1, y1] pour le surlignage.
+            # D-030 : « certitude » = score calibré (affichage seulement ; la décision reste sur le score brut).
+            return [{"famille": f, "score": round(sc, 3), "certitude": _arrondi(certitude(f"F2 {f}", sc)),
+                     "modele": m, "segment_id": sid, "page": p,
+                     "debut": d, "fin": fi, "citation": t, "section": sec, "statut_extraction": st,
+                     "rectangles": rect} for f, sc, m, sid, p, d, fi, t, sec, st, rect in c.fetchall()]
 
     # --- F5 : questions -----------------------------------------------------------------------------
     def repondre(self, connexion: psycopg.Connection, contrat_id: int, question: str, mode: str) -> dict:
@@ -152,15 +166,13 @@ class Services:
             return {"abstention": False, "reponse": None, "citations": [
                 {"segment_id": r.segment_id, "page": r.page, "debut": r.debut, "fin": r.fin, "extrait": r.texte}]}
         # D-022 : vérification mot pour mot puis vérification NLI (le passage cité doit impliquer la réponse).
-        # D-023 : le LLM voit aussi 3 passages du corpus explicatif, dans un bloc séparé ; les extraits
-        # explicatifs cités sont renvoyés avec leur attribution (obligatoire en CC BY-SA).
+        # D-027 : « Question sur le contrat » = RAG sur le contrat seul (la meilleure configuration
+        # mesurée) ; le corpus explicatif a son propre mode (``expliquer``).
         graphe = construire_graphe(lambda q: rechercher(connexion, self.encodeur, contrat_id, q, 5), discuter,
-                                   creer_verificateur(*self.nli),
-                                   lambda q: rechercher_explicatif(connexion, self.encodeur, q, 3))
+                                   creer_verificateur(*self.nli))
         resultat = graphe.invoke({"question": question})["resultat"]
         return {"abstention": resultat.abstention, "raison": resultat.raison, "reponse": resultat.reponse or None,
-                "citations": [asdict(c) for c in resultat.citations],
-                "explications": [asdict(e) for e in resultat.explications], "modele": config.LLM_MODELE,
+                "citations": [asdict(c) for c in resultat.citations], "modele": config.LLM_MODELE,
                 "verification": f"citations mot pour mot + NLI (seuil {SEUIL_NLI_RAG})",
                 # D-022 : la réponse générée reste à vérifier par le lecteur (61 % de réponses non
                 # confirmées par l'annotation sur la validation).
@@ -193,6 +205,15 @@ class Services:
                                "clause_b": {k2: b[k2] for k2 in ("famille", "page", "debut", "fin", "citation")}})
         return sortie
 
+    def expliquer(self, connexion: psycopg.Connection, question: str) -> dict:
+        """Mode « Expliquer un terme » (D-027) : réponse tirée du corpus explicatif seul, avec attribution."""
+        graphe = construire_graphe_explication(lambda q: rechercher_explicatif(connexion, self.encodeur, q, 3), discuter)
+        resultat = graphe.invoke({"question": question})["resultat"]
+        return {"abstention": resultat.abstention, "raison": resultat.raison, "reponse": resultat.reponse or None,
+                "explications": [asdict(e) for e in resultat.explications], "modele": config.LLM_MODELE,
+                "verification": "extraits vérifiés mot pour mot dans les documents explicatifs",
+                "mention": MENTION_EXPLICATION}
+
     # --- F4 : NLI -----------------------------------------------------------------------------------
     def nli_hypothese(self, connexion: psycopg.Connection, contrat_id: int, hypothese: str) -> dict:
         """Implication / contradiction / non mentionné, avec les segments d'évidence (D-014)."""
@@ -205,6 +226,8 @@ class Services:
         probas = probas_paires(modele, tokeniseur, [Paire("", "h", i, hypothese, s[4], 0) for i, s in enumerate(segments)],
                                appareil, 128)
         d = decider(probas, *SEUILS_NLI)
-        return {"etiquette": d.etiquette, "score": round(d.score, 3), "evidences": [
+        return {"etiquette": d.etiquette, "score": round(d.score, 3),
+                "certitude": _arrondi(certitude("F4 NLI (document)", d.score)) if d.etiquette != "NotMentioned" else None,
+                "evidences": [
             {"segment_id": segments[i][0], "page": segments[i][1], "debut": segments[i][2], "fin": segments[i][3],
              "citation": segments[i][4]} for i in d.evidences]}

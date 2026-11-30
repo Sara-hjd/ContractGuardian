@@ -19,7 +19,8 @@ COLONNES = {
     "f3_paires/paires_v1.csv": {"id_paire", "type", "titre", "page_a", "debut_a", "fin_a", "categories_a",
                                 "page_b", "debut_b", "fin_b", "categories_b"},
     "f3_paires/": {"id_paire", "annotateur", "etiquette", "date"},
-    "f5_questions/": {"id_question", "titre", "question", "avec_reponse", "page", "debut", "fin", "auteur", "date"},
+    # mode = « contrat » (question sur un contrat) ou « explication » (définition, corpus explicatif, D-027).
+    "f5_questions/": {"id_question", "mode", "titre", "question", "avec_reponse", "page", "debut", "fin", "auteur", "date"},
     # Fidélité des réponses du RAG (D-026) : identifiants seulement, jamais la réponse ni les passages.
     "f5_fidelite/reponses_v1.csv": {"id_reponse", "configuration", "titre", "categorie", "segments_cites"},
     "f5_fidelite/": {"id_reponse", "annotateur", "etiquette", "date"},
@@ -47,6 +48,8 @@ def test_annotations_sans_texte_de_contrat(chemin: Path) -> None:
         for ligne in lecteur:
             for cle, valeur in ligne.items():
                 assert len(valeur or "") <= LONGUEUR_MAX.get(cle, 40), f"{chemin.name} : {cle} trop long"
+            if "mode" in ligne:
+                assert ligne["mode"] in ("contrat", "explication"), f"{chemin.name} : mode inconnu"
             if "etiquette" in ligne:
                 grille = ETIQUETTES_F5 if "f5_fidelite" in chemin.as_posix() else ETIQUETTES_F3
                 assert ligne["etiquette"] in grille, f"{chemin.name} : étiquette hors grille"

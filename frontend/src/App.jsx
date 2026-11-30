@@ -61,8 +61,11 @@ function Questions({ contratId }) {
     e.preventDefault()
     setAttente(true); setReponse(null)
     try {
-      setReponse(await appeler(`/contrats/${contratId}/questions`, {
-        method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ question, mode }),
+      // D-027 : « Expliquer un terme » interroge le corpus explicatif seul (route /explications).
+      const route = mode === 'explication' ? '/explications' : `/contrats/${contratId}/questions`
+      setReponse(await appeler(route, {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(mode === 'explication' ? { question } : { question, mode }),
       }))
     } catch (err) { setReponse({ erreur: err.message }) }
     setAttente(false)
@@ -73,15 +76,17 @@ function Questions({ contratId }) {
         <input value={question} onChange={(e) => setQuestion(e.target.value)} placeholder="Question en anglais, par ex. What is the notice period to terminate?" />
         <select value={mode} onChange={(e) => setMode(e.target.value)}>
           <option value="extractif">Extractif (segment cité, immédiat)</option>
-          <option value="rag">LLM local + citations vérifiées (≈ 10 s, à vérifier)</option>
+          <option value="rag">Question sur le contrat : LLM local + citations vérifiées (≈ 5 s, à vérifier)</option>
+          <option value="explication">Expliquer un terme (documents explicatifs, information générale)</option>
         </select>
         <button disabled={attente || question.length < 3}>{attente ? 'Recherche…' : 'Demander'}</button>
       </form>
       {reponse?.erreur && <p className="erreur">{reponse.erreur}</p>}
       {reponse && !reponse.erreur && (reponse.abstention
-        ? <p className="abstention">Pas de réponse fiable dans ce contrat ({reponse.raison}).</p>
+        ? <p className="abstention">{reponse.mention ? 'Pas d’explication fiable dans les documents explicatifs' : 'Pas de réponse fiable dans ce contrat'} ({reponse.raison}).</p>
         : <div>
             {reponse.a_verifier && <p className="experimental">Réponse générée par un LLM local : à vérifier dans le texte cité.</p>}
+            {reponse.mention && <p className="experimental">{reponse.mention}</p>}
             {reponse.reponse && <p><strong>Réponse :</strong> {reponse.reponse}</p>}
             {reponse.citations.map((c, i) => <Citation key={i} page={c.page} debut={c.debut} fin={c.fin} texte={c.extrait} />)}
             {(reponse.explications || []).map((e, i) => <Explication key={`e${i}`} e={e} />)}

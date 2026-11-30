@@ -278,3 +278,99 @@ def construire_graphe(
     graphe.add_edge("verifier", END)
     graphe.add_edge("rien_trouve", END)
     return graphe.compile()
+
+
+# --- Mode « Expliquer un terme » (D-027) : corpus explicatif seul -----------------------------------
+
+MENTION_EXPLICATION: str = "Information générale, pas une lecture du contrat."
+
+CONSIGNES_EXPLICATION = (
+    "You explain a contract term using ONLY the numbered explanatory documents below (glossaries and "
+    "public guides). Never use outside knowledge and never give legal advice; this is general "
+    "information, not a reading of any specific contract. "
+    "If the documents do not explain the term, reply exactly: {\"abstention\": true}. "
+    "Otherwise reply in JSON: {\"abstention\": false, \"reponse\": \"<one or two short sentences>\", "
+    "\"citations\": [{\"document\": <document number>, \"extrait\": \"<words copied EXACTLY from that document>\"}]}. "
+    "Every extrait must be copied word for word from the document (no paraphrase, no ellipsis)."
+)
+
+
+def analyser_sortie_explication(sortie: str, documents: list["ResultatExplicatif"]) -> ReponseRag:
+    """Réponse JSON du LLM en mode « Expliquer un terme » → réponse vérifiée ou abstention.
+
+    Args:
+        sortie: Texte renvoyé par le LLM.
+        documents: Passages explicatifs montrés, dans l'ordre de leur numéro (1, 2, …).
+
+    Returns:
+        La réponse ; les extraits vérifiés sont dans ``explications`` (``citations`` reste vide :
+        aucun passage de contrat n'est cité dans ce mode).
+    """
+    try:
+        donnees = json.loads(sortie)
+    except json.JSONDecodeError:
+        return ReponseRag(abstention=True, raison="réponse du LLM illisible (pas du JSON)")
+    if not isinstance(donnees, dict) or donnees.get("abstention", True):
+        return ReponseRag(abstention=True, raison="le LLM s'abstient")
+    brutes = donnees.get("citations") or []
+    if not brutes:
+        return ReponseRag(abstention=True, raison="réponse sans citation")
+    explications: list[CitationExplicative] = []
+    for c in brutes:
+        try:
+            numero = int(str(c.get("document", c.get("passage"))).lstrip("Ee"))
+            extrait = str(c.get("extrait", ""))
+        except (TypeError, ValueError, AttributeError):
+            return ReponseRag(abstention=True, raison="citation mal formée")
+        if not 1 <= numero <= len(documents):
+            return ReponseRag(abstention=True, raison="citation d'un document inexistant")
+        verifiee = _verifier_explication(documents[numero - 1], extrait)
+        if verifiee is None:
+            return ReponseRag(abstention=True, raison="citation non retrouvée mot pour mot")
+        explications.append(verifiee)
+    return ReponseRag(abstention=False, reponse=str(donnees.get("reponse", "")), explications=explications)
+
+
+def construire_graphe_explication(
+    chercher_explicatif: Callable[[str], list["ResultatExplicatif"]],
+    generer: Callable[[list[dict[str, str]]], str],
+):
+    """Graphe du mode « Expliquer un terme » : chercher (corpus explicatif seul) → générer → vérifier.
+
+    Args:
+        chercher_explicatif: Fonction question → passages explicatifs (``rechercher_explicatif``).
+        generer: Fonction messages → texte du LLM.
+
+    Returns:
+        Le graphe compilé ; ``graphe.invoke({"question": …})["resultat"]`` donne la réponse.
+    """
+
+    def etape_chercher(etat: Etat) -> Etat:
+        return {"explicatifs": chercher_explicatif(etat["question"])}
+
+    def apres_recherche(etat: Etat) -> str:
+        return "generer" if etat["explicatifs"] else "rien_trouve"
+
+    def etape_rien_trouve(etat: Etat) -> Etat:
+        return {"resultat": ReponseRag(abstention=True, raison="aucun document explicatif trouvé")}
+
+    def etape_generer(etat: Etat) -> Etat:
+        texte = "\n\n".join(f"[{i}] ({d.source}) {d.texte}" for i, d in enumerate(etat["explicatifs"], start=1))
+        messages = [{"role": "system", "content": CONSIGNES_EXPLICATION},
+                    {"role": "user", "content": f"Term or question: {etat['question']}\n\nDocuments:\n{texte}"}]
+        return {"sortie_llm": generer(messages)}
+
+    def etape_verifier(etat: Etat) -> Etat:
+        return {"resultat": analyser_sortie_explication(etat["sortie_llm"], etat["explicatifs"])}
+
+    graphe = StateGraph(Etat)
+    graphe.add_node("chercher", etape_chercher)
+    graphe.add_node("rien_trouve", etape_rien_trouve)
+    graphe.add_node("generer", etape_generer)
+    graphe.add_node("verifier", etape_verifier)
+    graphe.set_entry_point("chercher")
+    graphe.add_conditional_edges("chercher", apres_recherche, {"generer": "generer", "rien_trouve": "rien_trouve"})
+    graphe.add_edge("generer", "verifier")
+    graphe.add_edge("verifier", END)
+    graphe.add_edge("rien_trouve", END)
+    return graphe.compile()

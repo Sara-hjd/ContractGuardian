@@ -1911,3 +1911,79 @@ mesure sur les 200 questions de validation. Chaque choix = décision « Proposé
   `docs/decisions.md` (D-026 résultats, D-027 proposée).
 - **Commandes Git** : `git add` ; `git commit` ; `git push -u origin exp/seance2-bm25-abstention` ;
   `gh pr create` (Ilyas mentionné pour la relecture). **La PR reste ouverte** pour la relecture d'Ilyas.
+
+---
+
+## 2026-11-30 — Décision D-027, fusion de la PR #18, puis séance 3
+
+### R1 — Fusion de la PR #18 (demande de Sara)
+- **Commande** : `gh pr merge 18 --merge --delete-branch` ; `git pull` → `main` à `ac832d4`.
+  Ilyas relira a posteriori, **avant le gel des modèles**.
+
+### R2 — D-027 acceptée (option a) et mise en œuvre
+- **Branche** : `git switch -c feat/seance3-d027-segments`.
+- **Fichiers** : `src/cg/recherche/graphe.py` (`construire_graphe_explication`, `MENTION_EXPLICATION`) ;
+  `src/cg/api/services.py` (mode contrat sans bloc explicatif ; `expliquer`) ; `src/cg/api/app.py`
+  (`POST /explications`) ; `frontend/src/App.jsx` (choix « Expliquer un terme », mention affichée) ;
+  `src/cg/annotation/positions.py` (`--source`) ; `data/annotations/f5_questions/MODELE_questions.csv`
+  (colonne `mode`) ; `docs/annotation/GUIDE_F5_QUESTIONS.md` (v2 : 20 questions sur contrat + 5 de
+  définition) ; tests (`test_graphe_explication`, `test_expliquer_un_terme`, colonnes des annotations).
+- `pytest` → 62 passed ; `npm run build` → OK.
+- **Essai réel par l'API** : explications justes et attribuées ; abstention sur un terme absent.
+- **Incident (à signaler à Sara)** : un serveur de l'API était **déjà lancé** sur le port 8000 (ancienne
+  version du code, probablement lancé par Sara) ; mes premières requêtes sont allées vers lui, et la
+  commande d'arrêt `pkill -f "uvicorn cg.api.app:app"` l'a **arrêté aussi**. Correction : API relancée
+  à jour sur le port 8000 (`PYTHONPATH=src nohup .venv/bin/python -m uvicorn cg.api.app:app --port 8000 &`),
+  laissée en marche. Leçon : vérifier le port avec `lsof -iTCP:8000` avant de lancer ou d'arrêter un serveur.
+  Les autres processus (serveur d'interface `npm run dev`, projet TP5 sur le port 5000) n'ont pas été touchés.
+
+## Séance 3 (mode sans limite) — 2026-11-30 — 🔒 avant le gel : métadonnées des segments, BM25 de F2, calibration, gel
+
+**Plan annoncé** (demande de Sara) : (1) section, statut d'extraction et rectangles des segments ;
+(2) baseline BM25 de F2 ; (3) calibration de F2 et des scores NLI ; (4) proposition de la décision de
+gel des modèles (liste des modèles et seuils définitifs), à valider par Sara. Test fermé.
+
+### S1 — Métadonnées des segments (D-028, proposée)
+- **Fichiers** : `src/cg/ingestion/metadonnees.py`, `src/cg/ingestion/completer_metadonnees.py` (nouveaux) ;
+  `db/init/004_metadonnees.sql` ; `src/cg/api/services.py` (calcul à l'import ; champs dans `/clauses`) ;
+  `tests/test_metadonnees.py` (petit PDF fabriqué : statut, rectangle, section).
+- **Commandes** :
+  `docker exec -i cg-postgres psql -U … -d … < db/init/004_metadonnees.sql` (colonnes ajoutées) ;
+  `PYTHONPATH=src caffeinate -i .venv/bin/python -m cg.ingestion.completer_metadonnees`.
+- **Explication simple** : un PDF est fait de « blocs » de texte, chacun avec un rectangle sur la page.
+  On retrouve, pour chaque segment, les blocs qu'il recouvre : on sait donc **où le surligner**. On
+  repère aussi les titres (« 8. TERM AND TERMINATION ») pour dire dans quelle **section** il est, et les
+  pages sans texte (scannées) qu'il faudrait passer à l'OCR. Le texte et le découpage ne changent pas.
+- **Résultat** : 408 contrats, texte reconstruit identique pour tous ; 96 244 segments, tous avec
+  rectangle, 94 % avec section ; 48 pages sans texte dans 23 contrats. `pytest` → 65 passed.
+- API relancée (seulement le processus lancé par Claude, après vérification du port).
+
+### S2 — Baseline BM25 de F2 (D-029, méthode écrite avant le calcul, commit `87126a2`)
+- **Fichier** : `evaluation/baseline_bm25_f2.py` (nouveau).
+- **Commande** : `PYTHONPATH=src caffeinate -i .venv/bin/python -u evaluation/baseline_bm25_f2.py`
+- **Explication simple** : pour chaque famille, on « pose » au contrat les questions CUAD de ses
+  catégories et on classe les segments avec BM25 ; puis on cherche le seuil qui trouve le plus de
+  clauses tout en ayant au moins 50 % de bonnes prédictions (critère de D-012).
+- **Résultat** : durée : rappel par annotation 0,197 ; résiliation et responsabilité : précision 0,50
+  jamais atteinte. Mots-clés : précision 0,09 à 0,21. Calcul informatif (dossier temporaire de la
+  séance) : précision maximale et meilleur F1 ; seuils au meilleur F1 (9,130 et 10,134) proposés pour
+  la comparaison finale.
+
+### S3 — Calibration de F2 et du NLI (D-030, méthode écrite avant le calcul, commit `42c5562`)
+- **Fichiers** : `evaluation/calibration_f2_nli.py` (nouveau) ; `src/cg/calibration.py` (certitude) ;
+  `src/cg/api/services.py` (champ `certitude` pour `/clauses` et `/nli`) ; `tests/test_calibration.py`.
+- **Commande** : `PYTHONPATH=src caffeinate -i .venv/bin/python -u evaluation/calibration_f2_nli.py`
+- **Explication simple** : on regroupe les segments par niveau de score et on regarde la part qui est
+  vraiment une clause ; si un score de 0,9 ne donne que 30 % de vraies clauses, le modèle est trop sûr
+  de lui ; la calibration de Platt corrige cela avec deux nombres par score.
+- **Résultat** : ECE réduit pour les 5 scores (NLI document : 0,213 → 0,049) ; les 5 calibreurs adoptés
+  pour l'affichage ; paramètres dans `models/calibration.json` (non commité) et dans D-030 ;
+  figure `docs/analyses/calibration_validation.png`. `pytest` → 66 passed.
+
+### S4 — Proposition du gel (D-031) et fin de séance 3
+- **Commande** (lecture seule) : `shasum -a 256` des fichiers de modèles (empreintes tronquées dans D-031).
+- **Fichiers** : `docs/decisions.md` (D-029 et D-030 : résultats ; D-031 proposée) ;
+  `docs/analyses/f2_bm25_calibration_val.md` ; `docs/PROGRESS.md` ; `README.md` ; `docs/FICHE_ENCADRANT.md` ;
+  `CLAUDE.md` (compteur).
+- **Commandes Git** : `git add` ; `git commit` ; `git push -u origin feat/seance3-d027-segments` ;
+  `gh pr create` (Ilyas mentionné) ; **PR laissée ouverte** pour la relecture d'Ilyas avant le gel.

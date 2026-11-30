@@ -127,6 +127,18 @@
   d'abstention à régler avant le gel (séance 2).
 - **Bilan complet de la période : `docs/DIAGNOSTIC_2026-11-23_au_2026-11-24.md`**, avec la démonstration pas à pas.
 
+## Séance 3 (2026-11-30) : deux modes de questions, métadonnées, BM25 de F2, calibration, gel proposé
+
+- **D-027** (Sara) : « Question sur le contrat » (contrat seul) et « Expliquer un terme » (corpus
+  explicatif seul, avec attribution et « information générale, pas une lecture du contrat »).
+- **D-028** : section, statut d'extraction et rectangles de chaque segment (408 contrats, texte et
+  découpage inchangés) ; 48 pages sans texte repérées (OCR nécessaire).
+- **D-029** : baseline BM25 de F2 : précision 0,50 atteinte seulement en durée (rappel 0,197), contre
+  0,87–0,91 pour les modèles appris.
+- **D-030** : calibration de Platt ; scores bruts trop optimistes (NLI : ECE 0,213 → 0,049) ; certitude
+  affichée, aucune décision changée.
+- **D-031 (proposée)** : gel des modèles et des seuils, avec les empreintes des fichiers.
+
 ## Séance 2 (2026-11-26) : BM25, seuil d'abstention, corpus explicatif, fidélité
 
 - **Vrai BM25** (D-024) : même découpage en mots que PostgreSQL, seule la formule change. Validation
@@ -168,7 +180,11 @@
 | **D-024** | Vrai BM25 (F5) | Hybride BM25 + embeddings ; seuil extractif re-réglé sur le train (Sara) |
 | **D-025** | Seuil d'abstention du RAG | Critère A (exactitude équilibrée, train) → seuil NLI 0,85 (Sara) |
 | **D-026** | Mesure de la fidélité | Référence humaine (50 réponses) + éléments critiques + NLI indicatif (Sara) |
-| **D-027** | Place du corpus explicatif | *Proposée* : deux modes séparés (contrat / expliquer un terme) |
+| **D-027** | Place du corpus explicatif | Deux modes séparés : contrat / expliquer un terme (Sara) |
+| **D-028** | Métadonnées des segments | *Proposée* : section, statut, rectangles (sans changer le découpage) |
+| **D-029** | Baseline BM25 de F2 | *Proposée* : mesurée ; ne change pas le choix des modèles |
+| **D-030** | Calibration | *Proposée* : Platt, affichage d'une certitude |
+| **D-031** | Gel des modèles | *Proposée* : liste définitive des modèles et seuils |
 | **D-019** | Seuil confidentialité ; architecture F6 | 0,95 (exception au critère de D-012, différence de domaine NDA → contrats commerciaux) ; API + interface (Sara) |
 | **D-009** | Confidentialité : segmentation, négatifs | Coupe aux lignes, sans nda-18, négatifs dans les NDA (Sara, 2026-11-23) ; annotation CUAD plus tard |
 
