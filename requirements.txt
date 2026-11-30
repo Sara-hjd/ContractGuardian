@@ -1,52 +1,50 @@
 # Dépendances Python de ContractGuardian.
 # Installation (avec le .venv activé) : python -m pip install -r requirements.txt
 #
-# Étape actuelle : exploration des données uniquement (CUAD, ContractNLI).
-# Les autres bibliothèques de la stack (PyMuPDF, scikit-learn, PyTorch, Transformers,
-# FastAPI, MLflow...) seront ajoutées à l'étape où elles servent.
-#
-# ">=" fixe une version minimale. On figera les versions exactes ("==") une fois
-# l'environnement stabilisé, pour que le binôme obtienne exactement le même résultat.
+# Versions EXACTES ("==") figées le 2026-11-30 (séance 4, avant le gel des modèles, D-031) : le binôme
+# et l'encadrant obtiennent exactement le même environnement (Python 3.11.18). Une autre version de
+# PyMuPDF, de transformers ou de torch pourrait changer le texte extrait ou les scores.
+# Liste complète, dépendances indirectes comprises : requirements-lock.txt (pip freeze).
 
 # Tableaux de données : charger, filtrer, compter, regrouper.
-pandas>=2.2
+pandas==3.1.1
 
 # Carnets interactifs (notebooks) : code, résultats et explications dans un même document.
-jupyter>=1.0
+jupyter==1.1.1
 
 # Graphiques : histogrammes, diagrammes en barres...
-matplotlib>=3.9
+matplotlib==3.11.2
 
 # Tests automatisés (tests/) : vérifient par exemple la traçabilité des segments.
 # Lancement : python -m pytest
-pytest>=8
+pytest==9.2.0
 
 # Modèles classiques (baselines de F2) : TF-IDF, régression logistique.
-scikit-learn>=1.5
+scikit-learn==1.9.1
 
 # Suivi des expériences (F7) : paramètres et métriques de chaque entraînement.
 # Interface : mlflow ui --backend-store-uri sqlite:///mlflow.db
-mlflow>=2.17
+mlflow==3.18.0
 
 # Lecture des PDF (F1) : texte page par page. Série 1.x : la 2.x ajoute des dépendances lourdes
 # (onnxruntime…) inutiles ici, et très longues à télécharger (journal, G4).
-pymupdf>=1.24,<2
+pymupdf==1.28.2
 
 # Pilote PostgreSQL (base de l'application, D-010). « binary » : version précompilée.
-psycopg[binary]>=3.2
+psycopg[binary]==3.3.9
 
 # Modèles Transformer (F2, puis F4 et F5) : PyTorch (calcul, puce graphique du Mac via MPS)
 # et Transformers (modèles préentraînés de Hugging Face).
-torch>=2.4
-transformers>=4.44,<5
+torch==2.15.0
+transformers==4.57.6
 
 # Orchestration du RAG (F5) : graphe chercher → générer → vérifier → répondre ou s'abstenir.
-langgraph>=0.2
+langgraph==1.2.24
 
 # API de l'application (F6) : FastAPI, serveur Uvicorn, envoi de fichiers (python-multipart).
-fastapi>=0.110
-uvicorn>=0.29
-python-multipart>=0.0.9
+fastapi==0.165.0
+uvicorn==0.54.0
+python-multipart==0.0.34
 
 # Corpus explicatif (F5, D-023) : lecture des pages HTML (GOV.UK, FAR) en texte.
-beautifulsoup4>=4.12
+beautifulsoup4==4.15.0

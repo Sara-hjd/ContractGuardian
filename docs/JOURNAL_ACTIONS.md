@@ -1987,3 +1987,27 @@ gel des modèles (liste des modèles et seuils définitifs), à valider par Sara
   `CLAUDE.md` (compteur).
 - **Commandes Git** : `git add` ; `git commit` ; `git push -u origin feat/seance3-d027-segments` ;
   `gh pr create` (Ilyas mentionné) ; **PR laissée ouverte** pour la relecture d'Ilyas avant le gel.
+
+---
+
+## Séance 4 (mode sans limite) — 2026-11-30 — dépendances, gel, application
+
+**Décisions de Sara** : D-028, D-029, D-030 acceptées ; D-031 contenu accepté, gel à déclarer en
+séance 4 (dépendances figées + relecture d'Ilyas ou date limite). PR #19 fusionnée
+(`gh pr merge 19 --merge --delete-branch` → `7a17770`). Branche : `git switch -c feat/seance4-application`.
+
+**Plan annoncé** : (1) figer les dépendances ; (2) déclarer le gel quand ses conditions sont remplies ;
+(3) application, **sans aucun changement de modèle ni de seuil** : PDF surligné par famille, bouton « à
+vérifier » avec statut conservé, export PDF et JSON, traçabilité des réponses, limites affichées,
+dictionnaire des variables, MLflow complet, démonstration dans le README, comparaison V1/V2.
+
+### T1 — Dépendances figées (condition 1 du gel)
+- **Fichiers** : `requirements.txt` (versions exactes `==`) ; `requirements-lock.txt` (nouveau :
+  `.venv/bin/pip freeze --exclude-editable`) ; `frontend/package.json` (versions exactes, reprises de
+  `package-lock.json`) ; `frontend/package-lock.json` (`npm install --package-lock-only` : seuls les
+  intervalles de versions changent, pas les paquets).
+- **Vérifications** : `pip check` → aucune incohérence ; `npm run build` → OK.
+- **Explication simple** : « `>=2.2` » veut dire « 2.2 ou plus récent » : dans six mois, une autre
+  personne installerait une autre version, qui pourrait extraire le texte ou calculer les scores un peu
+  différemment. « `==3.1.1` » garantit exactement la même version.
+- **Date limite proposée** pour la relecture d'Ilyas : 2026-12-03 23:59 (dans D-031, à accepter par Sara).

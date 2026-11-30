@@ -1497,3 +1497,13 @@ déclaré officiellement en séance 4, quand :
 2. la relecture d'Ilyas sera obtenue **ou**, à défaut, après une **date limite proposée par Claude**
    et acceptée par Sara (ses remarques éventuelles seront traitées avant la déclaration).
 Après la déclaration : **plus aucune modification de modèle ou de seuil**.
+
+### Préparation de la déclaration (séance 4, 2026-11-30)
+- **Dépendances figées** (condition 1, remplie) : `requirements.txt` en versions exactes (`==`, dépendances
+  directes) ; `requirements-lock.txt` (environnement complet, `pip freeze`, 210 paquets ; `pip check` :
+  aucune incohérence) ; `frontend/package.json` en versions exactes, `package-lock.json` synchronisé.
+  Environnement : Python 3.11.18 ; Node 24.19.0, npm 11.17.0 ; Ollama 0.40.16 (`qwen3-vl:8b-instruct`,
+  `70e58e37beb1`) ; PostgreSQL 17.12 + pgvector 0.8.7 (image `pgvector/pgvector:0.8.7-pg17`).
+- **Date limite proposée pour la relecture d'Ilyas** (condition 2) : **jeudi 2026-12-03, 23:59**. Sans
+  relecture à cette date, le gel est déclaré ; ses remarques ultérieures ne pourront plus modifier un
+  modèle ou un seuil (seulement la documentation ou l'application). *À accepter par Sara.*
