@@ -1565,3 +1565,117 @@ La séance 4 complète l'application (F6, F7) et la documentation, **sans change
   de « supprimé + ajouté ») est un **paramètre fixé à la main, non évalué quantitativement**. Il est
   mentionné dans les **limites affichées** (interface et rapports), dans la **fiche encadrant**, et figé
   dans le registre du gel (`cg.gel.SEUILS`, vérifié par `tests/test_gel.py`).
+
+---
+
+## D-033 — Décision écrite d'ouverture des jeux de test (évaluation finale unique)
+
+- **Date de rédaction** : 2026-11-30
+- **Statut** : **Proposée — à valider puis signer par Sara.** Tant qu'elle n'est pas signée ci-dessous,
+  **aucun jeu de test n'est ouvert** (garde-fous `ouvrir_test=True` dans `charger_segments` et
+  `charger_contractnli`).
+
+### Préalable
+Le gel des modèles et des seuils est **déclaré** (D-031, 2026-11-30). Rien de ce qui est figé ne change
+avant, pendant ou après l'ouverture.
+
+### Jeux ouverts (une seule fois)
+| Jeu | Contenu | Sert à évaluer |
+|---|---|---|
+| **CUAD, partition de test** | 102 contrats (`test.json` officiel de CUAD, commit `7aad649` ; `data/splits/cuad_v1_splits.json`, D-004) | F2 (durée, résiliation, responsabilité), baselines, F5 |
+| **ContractNLI, partition de test officielle** | 123 documents (chiffre publié par les auteurs ; non recompté, pour ne pas ouvrir le test) | F2 confidentialité, F4 |
+Hors de cette décision : le corpus personnel (D-034 : démonstration et recette, jamais pour régler) et les
+annotations humaines F3 et F5 (séance 6).
+
+### Modèles et seuils évalués (figés, D-031 ; empreintes SHA-256 tronquées vérifiées avant le calcul)
+| Fonction | Modèle (empreinte) | Seuils |
+|---|---|---|
+| F2 durée, responsabilité | `f2-cuad-legal-bert-small-poids-racine` (`73343da024345072`) | 0,27 ; 0,34 |
+| F2 résiliation | `f2-resiliation-tfidf.joblib` (`a5d709420946dc19`) | 0,54 |
+| F2 confidentialité | `f2-confidentialite-legal-bert-small` (`a756618c664935a0`) | 0,95 |
+| F2 baselines | mots-clés ; BM25 (k1 1,2 ; b 0,75) | BM25 : 10,903 ; 9,130 ; 10,134 |
+| F2 TF-IDF pour les 3 familles CUAD (comparaison) | TF-IDF bigrammes, C = 10, réentraîné sur le train comme dans D-012 | 0,30 ; 0,54 ; 0,27 |
+| F4 | `f4-nli-legal-bert-small` (`dc9ae866d5793e52`) | document 0,85 ; évidence 0,95 |
+| F5 | bge-small-en-v1.5 + BM25 (RRF k = 60) ; `qwen3-vl:8b-instruct` (`70e58e37beb1`) | extractif 0,71 ; NLI 0,85 ; citation ≥ 15 caractères |
+| Certitude | `calibration.json` (`04b1b305aef1c14d`) | affichage seulement (ECE mesuré, non réglé) |
+
+### Métriques (fixées avant l'ouverture, mêmes définitions que sur la validation)
+- **F2** (par famille, segments PDF, règle de chevauchement min(20, longueur) de D-006) : précision, rappel,
+  F1 par segment ; **rappel par annotation** ; macro sur les familles ; **même échantillon de test** pour
+  mots-clés, BM25, TF-IDF et modèle retenu (critère de recette 2). Confidentialité : mêmes mesures sur
+  ContractNLI (rappel par évidence).
+- **F4** : macro-F1 sur les 3 étiquettes (document, hypothèse) ; précision, rappel, F1 des évidences.
+- **F5** : les 102 contrats de test sont **indexés** (segments, vecteurs : aucun apprentissage) ; recherche :
+  rappel@1, @3, @5, @10 et MRR sur toutes les questions avec réponse ; réponse : **200 questions tirées avec
+  la graine 0** parmi les questions des contrats de test (même procédure que la validation) : exactitude
+  équilibrée, bonnes réponses, bonnes abstentions, réponses fausses parmi les réponses données, pour
+  l'extractif et pour le RAG avec vérification NLI ; fidélité automatique (éléments critiques, D-026).
+- **Calibration** : ECE et Brier des certitudes sur le test (mesure seulement).
+- Intervalles de confiance à 95 % (bootstrap par contrat, 1 000 tirages, graine 0) pour les mesures
+  principales.
+
+### Règle « une seule fois, aucun réglage ensuite »
+1. Les scripts d'évaluation finale sont **écrits, testés sur la validation et commités avant la
+   signature** ; le commit est cité ci-dessous.
+2. Après la signature : **une seule exécution**. Les résultats sont publiés **tels quels**
+   (`docs/analyses/test_final.md`, MLflow), y compris s'ils sont moins bons que sur la validation.
+3. **Aucun** modèle, seuil, prompt, paramètre de recherche ou choix de modèle ne change en fonction du
+   test. Le test ne départage rien.
+4. Si un **défaut technique** empêche l'exécution (plantage, fichier manquant), il est corrigé sans
+   regarder les résultats, la correction est commitée et notée ici, et l'exécution est relancée ; toute
+   relance est déclarée dans le rapport.
+5. Si une **erreur de mesure** est découverte après coup, la correction et les deux résultats sont
+   publiés ensemble ; aucun modèle n'est modifié.
+
+### Signature
+- Commit des scripts d'évaluation finale : *(à compléter avant la signature)*
+- **Décision d'ouverture : ______________ (Sara-hjd), le ____-__-__** *(à compléter par Sara)*
+
+---
+
+## D-034 — Corpus personnel de contrats publics hors CUAD (démonstration et recette)
+
+- **Date** : 2026-11-30
+- **Statut** : **Proposée — liste à valider par Sara avant tout téléchargement**
+
+### Rôle et règles
+Contrats **jamais vus** par les modèles, pour la démonstration et le critère de recette 1 (« ≥ 3
+catégories retrouvées et surlignées dans un contrat inédit »). **Jamais utilisés pour régler quoi que ce
+soit** (règles 2 et 3). Texte jamais commité (`data/raw/corpus_personnel/`) ; références et provenance dans
+`docs/data_provenance.md` après validation.
+
+### Critères (fixés avant la recherche)
+Pièces jointes de type contrat commercial (EX-10) déposées sur EDGAR **à partir de 2022** (CUAD s'arrête à
+des dépôts de 2020) ; société absente des 510 titres CUAD (vérifié pour toutes) ; types de contrats variés ;
+au moins trois des quatre familles présentes ; longueur raisonnable pour une démonstration.
+
+### Liste proposée (10 contrats ; contenu vérifié sur EDGAR le 2026-11-30)
+| # | Titre | Sociétés | Dépôt (formulaire, pièce) | Type | Lien EDGAR | Intérêt pour la démonstration |
+|---|---|---|---|---|---|---|
+| 1 | Exclusive Distribution Agreement | Krispy Kreme Doughnut Corp. ; BakeMark USA LLC | 2022-05-11 (10-Q, EX-10.2) | Distribution exclusive | [lien](https://www.sec.gov/Archives/edgar/data/1857154/000185715422000072/exh102-distributioncontr.htm) | 4 familles ; durée jusqu'en 2028 + prolongations automatiques d'un an ; plafond de responsabilité ; montants caviardés « [***] » |
+| 2 | LSG Microarray Supply Agreement + First Amendment | SomaLogic, Inc. ; Agilent Technologies, Inc. | 2022-03-29 (10-K, EX-10.34) | Fourniture + avenant | [lien](https://www.sec.gov/Archives/edgar/data/1837412/000162828022007711/a2021q4ex1034agilentsupply.htm) | Durée modifiée par avenant (3 ans → avril 2025) : bon cas d'alerte « durée » ; *contrat signé en 2019, déposé en 2022* |
+| 3 | Master Services Agreement | Greenidge Generation Holdings Inc. ; Infinite Reality, Inc. | 2023-12-12 (8-K, EX-10.1) | Prestation de services (centre de données) | [lien](https://www.sec.gov/Archives/edgar/data/1844971/000162828023041278/ex101-greexirmasterservice.htm) | Non caviardé ; limitation de responsabilité « [TBD] » dans le bon de commande : test de prudence |
+| 4 | Distribution Agreement (version 1) | QT Imaging Holdings, Inc. ; NXC Imaging (Canon Medical Systems USA) | 2024-06-25 (8-K, EX-10.1) | Distribution / revente | [lien](https://www.sec.gov/Archives/edgar/data/1844505/000184450524000030/qti_nxcdistributionagreeme.htm) | **V1** de la paire V1/V2 *(titre trouvé dans l'index EDGAR ; contenu à vérifier au téléchargement)* |
+| 5 | Amended and Restated Distribution Agreement (version 2) | QT Imaging Holdings, Inc. ; NXC Imaging | 2024-12-12 (8-K, EX-10.1) | Distribution (version modifiée du n° 4) | [lien](https://www.sec.gov/Archives/edgar/data/1844505/000184450524000085/qti-nxcamendedandrestatedd.htm) | **V2** : remplace l'accord du 10 juin 2024 ; **seule paire de versions réelles** pour l'onglet V1/V2 ; non caviardé |
+| 6 | Manufacturing Agreement | QT Imaging Holdings, Inc. ; Canon Medical Systems Corp. | 2025-03-31 (10-K, EX-10.46) | Fabrication sous contrat | [lien](https://www.sec.gov/Archives/edgar/data/1844505/000184450525000038/ex1046manufacturingagreeme.htm) | Plafond de responsabilité, confidentialité 3 ans après la fin, motifs de résiliation nombreux (changement de contrôle…) |
+| 7 | Third Amended Contract Manufacturing Agreement | The Honest Company, Inc. ; Valor Brands LLC (Ontex) | 2024-03-08 (10-K, EX-10.20) | Fabrication et fourniture | [lien](https://www.sec.gov/Archives/edgar/data/1530979/000153097924000028/exhibit1020-ontex1124redac.htm) | Biens de consommation ; résiliation pour changement de contrôle ; « LIMITATION OF LIABILITY » explicite |
+| 8 | Form of Mutual Nondisclosure Agreement | Trxade Health, Inc. (contrepartie en blanc) | 2022-04-01 (8-K, EX-10.3) | Accord de confidentialité (modèle) | [lien](https://www.sec.gov/Archives/edgar/data/1382574/000149315222008842/ex10-3.htm) | **NDA** court (≈ 2 700 mots) : famille confidentialité et onglet NLI (le modèle F4 est appris sur des NDA) ; durée de 5 ans après la dernière divulgation |
+| 9 | Amended and Restated Manufacturing, Purchase and Supply Agreement | Eos Energy (HI-POWER, LLC) ; TETRA Technologies, Inc. | 2024-01-09 (8-K, EX-10.1) | Fabrication, achat et fourniture | [lien](https://www.sec.gov/Archives/edgar/data/1805077/000180507724000002/ex101tetraagreement.htm) | Plafond chiffré (10 M$) avec exceptions ; confidentialité renvoyant à un NDA séparé : bonne question « information insuffisante » |
+| 10 | Exclusive Distribution Agreement | AVITA Medical Americas, LLC ; Stedical Scientific, Inc. | 2024-05-13 (10-Q, EX-10.1) | Distribution exclusive (dispositif médical) | [lien](https://www.sec.gov/Archives/edgar/data/1762303/000095017024058619/rcel-ex10_1.htm) | Durée de 5 ans renouvelable automatiquement par périodes de 5 ans ; 4 familles |
+
+**Écartés** : candidats que je n'ai pas pu vérifier (NeoVolta, Bolt Projects, Solventum/3M : ces derniers,
+très longs) ; documents financiers (crédits, fusions) et contrats de travail (hors périmètre « contrats
+commerciaux »).
+
+### Points pratiques à trancher
+1. **Format** : les pièces EDGAR sont en **HTML**, pas en PDF. Proposition : conversion locale HTML → PDF
+   (PyMuPDF), notée dans la provenance (le texte est identique ; la mise en page diffère de l'original).
+2. **Téléchargement** : EDGAR refuse les téléchargements automatiques sans adresse de contact dans
+   l'en-tête (politique de la SEC). Options : (a) Sara télécharge les 10 pages avec son navigateur
+   (« Enregistrer sous ») dans `data/raw/corpus_personnel/` ; (b) téléchargement par script, avec une
+   adresse de contact choisie par Sara dans l'en-tête des requêtes.
+3. **Passages caviardés** (« [***] », n° 1, 2, 7, 9, 10) : gardés tels quels ; l'outil doit les citer sans
+   rien inventer (bon test de prudence).
+
+### Décision
+*À compléter par Sara.*
