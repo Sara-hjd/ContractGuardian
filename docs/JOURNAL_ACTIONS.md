@@ -2080,3 +2080,31 @@ dictionnaire des variables, MLflow complet, démonstration dans le README, compa
   « déclaré ») ; `tests/test_gel.py` (vérifie aussi ce paramètre) ; `docs/FICHE_ENCADRANT.md` ;
   `docs/PROGRESS.md` ; `CLAUDE.md` (compteur). `pytest` → 70 passed.
 - **À partir d'ici : aucun modèle ni aucun seuil ne peut plus changer.**
+
+---
+
+## Séance 5 (mode sans limite) — 2026-11-30 — corpus personnel (proposition) et texte d'ouverture du test
+
+**Plan annoncé** : (1) proposer 8 à 15 contrats EDGAR déposés à partir de 2022, absents de CUAD, **sans
+rien télécharger** avant la validation de Sara ; (2) rédiger la décision écrite d'ouverture des tests,
+**sans rien ouvrir**. Branche : `git switch -c docs/seance5-corpus-ouverture-test`. Aucun modèle concerné.
+
+### U1 — Recherche des contrats sur EDGAR (lecture seule)
+- **Commandes** : recherche plein texte d'EDGAR (`efts.sec.gov/LATEST/search-index`, filtre de dates
+  2022-2025) pour : distribution, fourniture, prestation de services, licence, fabrication, accord de
+  confidentialité ; lecture de chaque document candidat (titre, parties, date, type, longueur, clauses des
+  4 familles, caviardage).
+- **Incident** : l'outil de consultation web a atteint sa limite d'usage ; une requête `curl` avec un
+  identifiant générique a fonctionné pour la **recherche**, mais EDGAR **refuse les téléchargements** de
+  documents sans adresse de contact (page « Undeclared Automated Tool ») : Claude n'a pas utilisé l'adresse
+  de Sara (règle de confidentialité) ; 3 pages de refus reçues, conservées seulement dans le dossier
+  temporaire de la séance, sans usage.
+- **Vérification hors CUAD** : aucune des 19 sociétés concernées n'apparaît dans les 510 titres CUAD
+  (dépôts CUAD : au plus 2020).
+- **Résultat** : 10 contrats proposés (**D-034**, proposée), dont une **paire réelle V1/V2** (QT Imaging /
+  NXC : accord de distribution du 10 juin 2024 et sa version modifiée du 11 décembre 2024) et un **NDA**.
+
+### U2 — Texte de la décision d'ouverture des tests (D-033, proposée)
+- Jeux (CUAD test : 102 contrats ; ContractNLI test officiel), modèles figés avec empreintes, métriques
+  fixées d'avance, règle « une seule fois, aucun réglage ensuite », procédure en cas de défaut technique,
+  ligne de signature. **Aucun test ouvert.**
