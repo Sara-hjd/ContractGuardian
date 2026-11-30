@@ -1936,3 +1936,24 @@ mesure sur les 200 questions de validation. Chaque choix = décision « Proposé
   à jour sur le port 8000 (`PYTHONPATH=src nohup .venv/bin/python -m uvicorn cg.api.app:app --port 8000 &`),
   laissée en marche. Leçon : vérifier le port avec `lsof -iTCP:8000` avant de lancer ou d'arrêter un serveur.
   Les autres processus (serveur d'interface `npm run dev`, projet TP5 sur le port 5000) n'ont pas été touchés.
+
+## Séance 3 (mode sans limite) — 2026-11-30 — 🔒 avant le gel : métadonnées des segments, BM25 de F2, calibration, gel
+
+**Plan annoncé** (demande de Sara) : (1) section, statut d'extraction et rectangles des segments ;
+(2) baseline BM25 de F2 ; (3) calibration de F2 et des scores NLI ; (4) proposition de la décision de
+gel des modèles (liste des modèles et seuils définitifs), à valider par Sara. Test fermé.
+
+### S1 — Métadonnées des segments (D-028, proposée)
+- **Fichiers** : `src/cg/ingestion/metadonnees.py`, `src/cg/ingestion/completer_metadonnees.py` (nouveaux) ;
+  `db/init/004_metadonnees.sql` ; `src/cg/api/services.py` (calcul à l'import ; champs dans `/clauses`) ;
+  `tests/test_metadonnees.py` (petit PDF fabriqué : statut, rectangle, section).
+- **Commandes** :
+  `docker exec -i cg-postgres psql -U … -d … < db/init/004_metadonnees.sql` (colonnes ajoutées) ;
+  `PYTHONPATH=src caffeinate -i .venv/bin/python -m cg.ingestion.completer_metadonnees`.
+- **Explication simple** : un PDF est fait de « blocs » de texte, chacun avec un rectangle sur la page.
+  On retrouve, pour chaque segment, les blocs qu'il recouvre : on sait donc **où le surligner**. On
+  repère aussi les titres (« 8. TERM AND TERMINATION ») pour dire dans quelle **section** il est, et les
+  pages sans texte (scannées) qu'il faudrait passer à l'OCR. Le texte et le découpage ne changent pas.
+- **Résultat** : 408 contrats, texte reconstruit identique pour tous ; 96 244 segments, tous avec
+  rectangle, 94 % avec section ; 48 pages sans texte dans 23 contrats. `pytest` → 65 passed.
+- API relancée (seulement le processus lancé par Claude, après vérification du port).
