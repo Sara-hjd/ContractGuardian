@@ -208,3 +208,13 @@ def pages(contrat_id: int, s: Services = Depends(services), c: psycopg.Connectio
     """Pages du contrat : dimensions et statut d'extraction (affichage du PDF et du surlignage)."""
     contrat = _contrat_ou_404(s, c, contrat_id)
     return {"contrat": contrat, "pages": s.pages(c, contrat_id)}
+
+
+@app.get("/contrats/{contrat_id}/segments/{segment_id}")
+def segment(contrat_id: int, segment_id: int, s: Services = Depends(services), c: psycopg.Connection = Depends(connexion)) -> dict:
+    """Provenance d'un segment (affichage : encadrer un passage cité dans la page)."""
+    _contrat_ou_404(s, c, contrat_id)
+    resultat = s.segment(c, contrat_id, segment_id)
+    if resultat is None:
+        raise HTTPException(status_code=404, detail="Segment introuvable dans ce contrat.")
+    return resultat
