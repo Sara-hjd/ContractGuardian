@@ -187,3 +187,28 @@ def test_graphe_rag_corpus_explicatif() -> None:
     # Sans corpus explicatif, le prompt est inchangé (intitulé « Passages: »).
     construire_graphe(lambda q: [passage], llm("x" * 20)).invoke({"question": "?"})
     assert "\nPassages:\n" in vus[-1][1]["content"] and "Explanatory" not in vus[-1][1]["content"]
+
+
+def test_graphe_explication() -> None:
+    """D-027 : mode « Expliquer un terme » — extrait exact → réponse avec attribution ; inventé → abstention."""
+    pytest.importorskip("langgraph")
+    from cg.explicatif.recherche import ResultatExplicatif
+    from cg.recherche.graphe import construire_graphe_explication
+
+    doc = ResultatExplicatif(
+        segment_id=5, source="Liquidated damages", url="https://en.wikipedia.org/wiki/Liquidated_damages",
+        licence="CC BY-SA 4.0", attribution="Wikipedia contributors…", date_version="2026-06-24", page=None,
+        section=None, debut=0, fin=60, texte="Liquidated damages are damages whose amount the parties designate.")
+
+    def llm(extrait: str):
+        return lambda m: ('{"abstention": false, "reponse": "A pre-agreed amount.", '
+                          '"citations": [{"document": 1, "extrait": "%s"}]}' % extrait)
+
+    r = construire_graphe_explication(lambda q: [doc], llm("damages whose amount the parties designate")).invoke(
+        {"question": "What are liquidated damages?"})["resultat"]
+    assert not r.abstention and not r.citations and r.explications[0].source == "Liquidated damages"
+    faux = construire_graphe_explication(lambda q: [doc], llm("damages that a court always reduces")).invoke(
+        {"question": "?"})["resultat"]
+    assert faux.abstention
+    vide = construire_graphe_explication(lambda q: [], llm("x")).invoke({"question": "?"})["resultat"]
+    assert vide.raison == "aucun document explicatif trouvé"

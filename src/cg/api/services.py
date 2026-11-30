@@ -22,7 +22,7 @@ from cg.ingestion.pdf import extraire_pdf, segmenter_pdf
 from cg.explicatif.recherche import rechercher_explicatif
 from cg.recherche.embeddings import Encodeur, vers_pgvector
 from cg.recherche.extractive import repondre
-from cg.recherche.graphe import construire_graphe
+from cg.recherche.graphe import MENTION_EXPLICATION, construire_graphe, construire_graphe_explication
 from cg.recherche.hybride import rechercher
 from cg.recherche.llm import discuter
 from cg.recherche.verification_nli import SEUIL_NLI_RAG, creer_verificateur
@@ -152,15 +152,13 @@ class Services:
             return {"abstention": False, "reponse": None, "citations": [
                 {"segment_id": r.segment_id, "page": r.page, "debut": r.debut, "fin": r.fin, "extrait": r.texte}]}
         # D-022 : vérification mot pour mot puis vérification NLI (le passage cité doit impliquer la réponse).
-        # D-023 : le LLM voit aussi 3 passages du corpus explicatif, dans un bloc séparé ; les extraits
-        # explicatifs cités sont renvoyés avec leur attribution (obligatoire en CC BY-SA).
+        # D-027 : « Question sur le contrat » = RAG sur le contrat seul (la meilleure configuration
+        # mesurée) ; le corpus explicatif a son propre mode (``expliquer``).
         graphe = construire_graphe(lambda q: rechercher(connexion, self.encodeur, contrat_id, q, 5), discuter,
-                                   creer_verificateur(*self.nli),
-                                   lambda q: rechercher_explicatif(connexion, self.encodeur, q, 3))
+                                   creer_verificateur(*self.nli))
         resultat = graphe.invoke({"question": question})["resultat"]
         return {"abstention": resultat.abstention, "raison": resultat.raison, "reponse": resultat.reponse or None,
-                "citations": [asdict(c) for c in resultat.citations],
-                "explications": [asdict(e) for e in resultat.explications], "modele": config.LLM_MODELE,
+                "citations": [asdict(c) for c in resultat.citations], "modele": config.LLM_MODELE,
                 "verification": f"citations mot pour mot + NLI (seuil {SEUIL_NLI_RAG})",
                 # D-022 : la réponse générée reste à vérifier par le lecteur (61 % de réponses non
                 # confirmées par l'annotation sur la validation).
@@ -192,6 +190,15 @@ class Services:
                                "clause_a": {k2: a[k2] for k2 in ("famille", "page", "debut", "fin", "citation")},
                                "clause_b": {k2: b[k2] for k2 in ("famille", "page", "debut", "fin", "citation")}})
         return sortie
+
+    def expliquer(self, connexion: psycopg.Connection, question: str) -> dict:
+        """Mode « Expliquer un terme » (D-027) : réponse tirée du corpus explicatif seul, avec attribution."""
+        graphe = construire_graphe_explication(lambda q: rechercher_explicatif(connexion, self.encodeur, q, 3), discuter)
+        resultat = graphe.invoke({"question": question})["resultat"]
+        return {"abstention": resultat.abstention, "raison": resultat.raison, "reponse": resultat.reponse or None,
+                "explications": [asdict(e) for e in resultat.explications], "modele": config.LLM_MODELE,
+                "verification": "extraits vérifiés mot pour mot dans les documents explicatifs",
+                "mention": MENTION_EXPLICATION}
 
     # --- F4 : NLI -----------------------------------------------------------------------------------
     def nli_hypothese(self, connexion: psycopg.Connection, contrat_id: int, hypothese: str) -> dict:
