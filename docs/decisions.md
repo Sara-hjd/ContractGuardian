@@ -1642,7 +1642,7 @@ annotations humaines F3 et F5 (séance 6).
 
 ### Signature
 - Commit des scripts d'évaluation finale : **`dd39cbf`**
-- **Décision d'ouverture : ______________ (Sara-hjd), le ____-__-__** *(à compléter par Sara)*
+- **Décision d'ouverture : Sara Hajdaoui (Sara-hjd), le 2026-11-30**
 
 ---
 
