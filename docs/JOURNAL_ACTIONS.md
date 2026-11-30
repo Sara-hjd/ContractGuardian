@@ -2080,3 +2080,93 @@ dictionnaire des variables, MLflow complet, démonstration dans le README, compa
   « déclaré ») ; `tests/test_gel.py` (vérifie aussi ce paramètre) ; `docs/FICHE_ENCADRANT.md` ;
   `docs/PROGRESS.md` ; `CLAUDE.md` (compteur). `pytest` → 70 passed.
 - **À partir d'ici : aucun modèle ni aucun seuil ne peut plus changer.**
+
+---
+
+## Séance 5 (mode sans limite) — 2026-11-30 — corpus personnel (proposition) et texte d'ouverture du test
+
+**Plan annoncé** : (1) proposer 8 à 15 contrats EDGAR déposés à partir de 2022, absents de CUAD, **sans
+rien télécharger** avant la validation de Sara ; (2) rédiger la décision écrite d'ouverture des tests,
+**sans rien ouvrir**. Branche : `git switch -c docs/seance5-corpus-ouverture-test`. Aucun modèle concerné.
+
+### U1 — Recherche des contrats sur EDGAR (lecture seule)
+- **Commandes** : recherche plein texte d'EDGAR (`efts.sec.gov/LATEST/search-index`, filtre de dates
+  2022-2025) pour : distribution, fourniture, prestation de services, licence, fabrication, accord de
+  confidentialité ; lecture de chaque document candidat (titre, parties, date, type, longueur, clauses des
+  4 familles, caviardage).
+- **Incident** : l'outil de consultation web a atteint sa limite d'usage ; une requête `curl` avec un
+  identifiant générique a fonctionné pour la **recherche**, mais EDGAR **refuse les téléchargements** de
+  documents sans adresse de contact (page « Undeclared Automated Tool ») : Claude n'a pas utilisé l'adresse
+  de Sara (règle de confidentialité) ; 3 pages de refus reçues, conservées seulement dans le dossier
+  temporaire de la séance, sans usage.
+- **Vérification hors CUAD** : aucune des 19 sociétés concernées n'apparaît dans les 510 titres CUAD
+  (dépôts CUAD : au plus 2020).
+- **Résultat** : 10 contrats proposés (**D-034**, proposée), dont une **paire réelle V1/V2** (QT Imaging /
+  NXC : accord de distribution du 10 juin 2024 et sa version modifiée du 11 décembre 2024) et un **NDA**.
+
+### U2 — Texte de la décision d'ouverture des tests (D-033, proposée)
+- Jeux (CUAD test : 102 contrats ; ContractNLI test officiel), modèles figés avec empreintes, métriques
+  fixées d'avance, règle « une seule fois, aucun réglage ensuite », procédure en cas de défaut technique,
+  ligne de signature. **Aucun test ouvert.**
+
+### U3 — Décisions de Sara (2026-11-30)
+- Relecture d'Ilyas : **2026-11-26** (complété dans D-031) ; paramètre V1/V2 du registre du gel accepté ;
+  **D-034 acceptée** (n° 2 signé en 2019, déposé en 2022 ; n° 4 à vérifier) ; téléchargement **option (b)** ;
+  **D-033 : texte validé**, en attente de signature.
+- Adresse de contact : rangée **uniquement** dans `.env` (variable `EDGAR_CONTACT`) ; `.env.example` reçoit la
+  variable **sans valeur** ; `git check-ignore -v .env` → ignoré ; `git ls-files .env` → non suivi.
+
+### U4 — Corpus personnel : téléchargement, empreintes, PDF, provenance
+- **Fichiers** : `src/cg/corpus_personnel/` (nouveau : `sources.py`, `telecharger.py`, `README.md`).
+- **Commande** : `PYTHONPATH=src .venv/bin/python -m cg.corpus_personnel.telecharger` (une requête toutes les
+  3 s ; 10 requêtes au total) → 10 HTML dans `data/raw/corpus_personnel/` (jamais commités) + `manifeste.json`
+  (empreintes ; **l'adresse n'y figure pas**, contrôlé par recherche).
+- **N° 4 vérifié** : « DISTRIBUTION AGREEMENT », 10 juin 2024, NXC Imaging (filiale de Canon Medical Systems
+  USA) et QT Imaging Holdings ; durée, résiliation, limitation de responsabilité, indemnisation,
+  confidentialité présentes ; non caviardé → **convient, pas de remplaçant**.
+- **Conversion en PDF** : premier essai (rendu direct du HTML) **infidèle** : jusqu'à 47 % du texte perdu
+  (largeurs fixées plus grandes qu'une page, puis blocs de plusieurs pages coupés). Correction : texte extrait
+  paragraphe par paragraphe, puis mis en page en A4 (`--regenerer-pdf`, sans nouvelle requête ; empreintes des
+  HTML revérifiées). **Contrôle** : aucun passage de 8 mots ou plus du HTML absent du PDF (hors en-tête
+  technique d'EDGAR du n° 8).
+- **Provenance** : `docs/data_provenance.md` (source EDGAR, sociétés, dépôt, lien, empreintes HTML et PDF,
+  date de téléchargement, PDF générés à partir du HTML d'EDGAR, n° 2 signé en 2019).
+
+### U5 — Scripts d'évaluation finale (D-033)
+- **Fichiers** : `evaluation/evaluation_finale.py` (nouveau : F2 sur CUAD avec 4 systèmes, confidentialité et F4
+  sur ContractNLI, calibration, F5 recherche et réponses ; intervalles de confiance par bootstrap ; verrous) ;
+  `src/cg/datasets/preparer_segments_pdf.py` (boucle de préparation devenue la fonction `preparer_contrats`,
+  réutilisée pour le test ; **fichier produit identique au bit près**, vérifié par empreinte MD5) ;
+  `tests/test_evaluation_finale.py` (3 tests : test fermé sans signature ou sans `--ouvrir-test`, modèles
+  non conformes refusés, D-033 actuellement non signée).
+- **Verrou vérifié en vrai** : `evaluation_finale.py --jeu test --ouvrir-test` → « Test FERMÉ ».
+- **Contrôle sur la validation** :
+  `PYTHONPATH=src nohup caffeinate -i .venv/bin/python -u evaluation/evaluation_finale.py --jeu val > data/processed/evaluation_finale_val.log 2>&1 &`
+- **Résultat du contrôle** (02:48 → fin) : tous les chiffres publiés de la validation **retrouvés à l'identique**
+  (F2, confidentialité, F4, calibration, recherche, extractif, RAG) ; rapport
+  `docs/analyses/evaluation_finale_val_controle.md`. `pytest` → 73 passed. Commit des scripts : `dd39cbf`.
+
+### U6 — Fin de la première partie de la séance 5
+- D-033 : section « Scripts et contrôle » et ligne de signature préparée (commit `dd39cbf`). **Aucun test ouvert.**
+- Remarque : `README.md` contient une modification **non faite par Claude** (ligne « Encadrant » retirée) ;
+  laissée telle quelle, hors des commits de Claude.
+- Fichiers : `docs/decisions.md`, `docs/PROGRESS.md`, `docs/FICHE_ENCADRANT.md`, `CLAUDE.md` (compteur).
+- **Commandes Git** : `git add` ; `git commit` ; `git push` ; `gh pr create` (Ilyas mentionné).
+
+## Séance 5, seconde partie — 2026-11-30
+
+### V1 — Signature de D-033 : **absente du fichier**
+- Sara indique avoir signé ; vérification : `git diff docs/decisions.md` vide et la ligne de signature de D-033
+  est toujours « ______________ » ; le verrou (`signature_d033()`) ne trouve pas de signature.
+- **Conséquences** : rien n'est commité, la PR #21 n'est pas fusionnée, **le test n'est pas lancé**. Claude ne
+  signe pas à la place de Sara. Hypothèse : modification non enregistrée dans l'éditeur.
+- README : le message de Sara contenait encore le gabarit « [choisis : …] » ; modification laissée telle quelle,
+  hors des commits, en attente de son choix.
+
+### V2 — Recette sur le corpus personnel (indépendante du test, aucun modèle modifié)
+- **Commandes** : `curl -F "fichier=@data/raw/corpus_personnel/<n>.pdf" localhost:8000/contrats` pour les n° 1,
+  4 et 5 (ids 513, 514, 515) ; `/clauses` ; images de pages surlignées ; `/comparaisons?v1=514&v2=515`.
+- **Résultats** : critère n° 1 atteint (n° 4 : 3 familles surlignées distinctement sur une page, la 4e sur la
+  page précédente) ; n° 1 : 4 familles mais surlignage peu lisible et une erreur en résiliation ; V1/V2 : vrai
+  changement de durée (2025 → 2026) repéré, mais 163 changements dont beaucoup de bruit.
+- **Fichier** : `docs/analyses/recette_corpus_personnel.md` (références seulement).
