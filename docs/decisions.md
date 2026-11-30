@@ -1358,3 +1358,30 @@ Texte reconstruit identique pour **les 408** ; 96 244 segments complétés, **to
 
 ### Décision
 *À compléter par Sara.*
+
+---
+
+## D-029 — Baseline BM25 pour F2 (extraction de clauses)
+
+- **Date** : 2026-11-30
+- **Statut** : **Proposée** (méthode écrite **avant** le calcul ; ne change aucun modèle retenu)
+
+### Contexte
+Le cahier des charges (F2) demande de comparer une baseline **mots-clés et BM25** au Transformer, sur
+le même jeu de test. La baseline mots-clés existe ; BM25 manquait (audit).
+
+### Méthode (fixée avant le calcul)
+- **Requêtes sans étiquette** : pour chaque catégorie CUAD d'une famille, la requête « catégorie.
+  description » de CUAD (la même que pour F5) ; score d'un segment pour une famille = **maximum** des
+  scores BM25 de ses catégories.
+- **BM25** : le même que F5 (D-024) : lexèmes PostgreSQL, idf calculé sur les segments **du contrat**,
+  k1 = 1,2, b = 0,75 (non réglés).
+- **Seuil** : choisi **sur la validation** avec le critère de D-012, comme pour TF-IDF et le Transformer :
+  rappel par annotation maximal sous précision par segment ≥ 0,50, famille par famille ; seuils essayés =
+  quantiles des scores (pas de 0,5 %).
+- Comparaison sur les **3 familles CUAD** (la confidentialité vient de ContractNLI, D-009, autre jeu) ;
+  la baseline mots-clés (sans seuil) est recalculée dans le même script ; TF-IDF et Transformer sont
+  repris de D-012 (même critère, même validation).
+
+### Décision
+*À compléter par Sara.*
