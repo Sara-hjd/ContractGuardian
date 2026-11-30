@@ -1331,7 +1331,7 @@ En attendant la décision, l'API garde l'état actuel (option b).
 ## D-028 — Section, statut d'extraction et rectangles des segments (F1, F6)
 
 - **Date** : 2026-11-30
-- **Statut** : **Proposée** (mise en œuvre faite, sans effet sur les modèles ; à valider par Sara)
+- **Statut** : **Acceptée (Sara, 2026-11-30)**
 
 ### Contexte
 Le cahier des charges demande pour chaque segment la **section** et le **statut d'extraction** (F1), et
@@ -1357,14 +1357,14 @@ Texte reconstruit identique pour **les 408** ; 96 244 segments complétés, **to
 (23 contrats). Les 2 contrats importés avant D-028 n'ont pas gardé leur PDF : statut seulement.
 
 ### Décision
-*À compléter par Sara.*
+**Acceptée** (Sara, 2026-11-30).
 
 ---
 
 ## D-029 — Baseline BM25 pour F2 (extraction de clauses)
 
 - **Date** : 2026-11-30
-- **Statut** : **Proposée** (méthode écrite **avant** le calcul ; ne change aucun modèle retenu)
+- **Statut** : **Acceptée (Sara, 2026-11-30)**
 
 ### Contexte
 Le cahier des charges (F2) demande de comparer une baseline **mots-clés et BM25** au Transformer, sur
@@ -1395,14 +1395,14 @@ le même jeu de test. La baseline mots-clés existe ; BM25 manquait (audit).
   puisque le critère n'est pas atteignable).
 
 ### Décision
-*À compléter par Sara.*
+**Acceptée** (Sara, 2026-11-30).
 
 ---
 
 ## D-030 — Calibration des scores de F2 et du NLI (amélioration 1 du cahier des charges)
 
 - **Date** : 2026-11-30
-- **Statut** : **Proposée** (méthode écrite **avant** le calcul)
+- **Statut** : **Acceptée (Sara, 2026-11-30)**
 
 ### Contexte
 Un score de 0,9 ne veut pas forcément dire « juste 9 fois sur 10 ». Le cahier des charges propose de
@@ -1444,14 +1444,14 @@ les 5 calibreurs sont adoptés **pour l'affichage** (`src/cg/calibration.py` ; c
 routes `/clauses` et `/nli`). Aucune décision ne change.
 
 ### Décision
-*À compléter par Sara.*
+**Acceptée** (Sara, 2026-11-30).
 
 ---
 
 ## D-031 — Gel des modèles et des seuils avant l'ouverture du test
 
 - **Date** : 2026-11-30
-- **Statut** : **Proposée** (à valider par Sara ; **Ilyas relit les PR #18 et suivantes avant le gel**)
+- **Statut** : **Contenu accepté (Sara, 2026-11-30)** ; **gel à déclarer en séance 4**
 
 ### Contexte
 Les séances 2 et 3 ont terminé tout ce qui modifie un modèle, un seuil ou le RAG. Le gel fixe la liste
@@ -1491,4 +1491,9 @@ modifient aucun modèle.
   **décision écrite de Sara** dans ce fichier.
 
 ### Décision
-*À compléter par Sara.*
+**Contenu accepté** (Sara, 2026-11-30) ; statut « **Acceptée, à déclarer en séance 4** ». Le gel sera
+déclaré officiellement en séance 4, quand :
+1. les dépendances seront figées (versions exactes dans `requirements.txt` et `package-lock.json`) ;
+2. la relecture d'Ilyas sera obtenue **ou**, à défaut, après une **date limite proposée par Claude**
+   et acceptée par Sara (ses remarques éventuelles seront traitées avant la déclaration).
+Après la déclaration : **plus aucune modification de modèle ou de seuil**.
