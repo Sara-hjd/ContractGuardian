@@ -1325,3 +1325,36 @@ En attendant la décision, l'API garde l'état actuel (option b).
   (CC BY-SA) ; « poison pill » (absent du corpus) → abstention.
 - Guide `docs/annotation/GUIDE_F5_QUESTIONS.md` v2 ; colonne `mode` ; `cg.annotation.positions --source`.
 
+
+---
+
+## D-028 — Section, statut d'extraction et rectangles des segments (F1, F6)
+
+- **Date** : 2026-11-30
+- **Statut** : **Proposée** (mise en œuvre faite, sans effet sur les modèles ; à valider par Sara)
+
+### Contexte
+Le cahier des charges demande pour chaque segment la **section** et le **statut d'extraction** (F1), et
+des clauses **surlignées** dans le PDF (F6). L'audit les classait « manquant ». Contrainte : **ne pas
+changer le texte ni le découpage**, sinon les modèles (F2, F4, F5) ne seraient plus valables.
+
+### Méthode
+- Le PDF est relu en mode « blocs » (D-008) ; chaque bloc PyMuPDF est replacé dans le texte complet ;
+  **garde-fou** : le texte reconstruit doit être identique au texte enregistré, sinon arrêt.
+- **Statut d'une page** : `texte` ; `peu_de_texte` (< 200 caractères) ; `sans_texte` (OCR nécessaire).
+  Le segment reprend le statut de sa page.
+- **Rectangles** : ceux des blocs recouverts par le segment, `[page, x0, y0, x1, y1]` (points PDF).
+- **Section** : dernier titre repéré avant le segment. **Heuristique** : bloc court (≤ 120 caractères,
+  ≤ 2 lignes) commençant par « ARTICLE », « SECTION » ou une numérotation suivie d'un intitulé, ou
+  entièrement en majuscules. **Limites** : un titre collé au début d'un paragraphe n'est pas repéré ;
+  un en-tête en majuscules (« CONFIDENTIAL TREATMENT REQUESTED ») peut être pris pour un titre.
+- Code : `src/cg/ingestion/metadonnees.py`, `completer_metadonnees.py` ; `db/init/004_metadonnees.sql` ;
+  calcul à l'import dans l'API ; champs `section`, `statut_extraction`, `rectangles` dans `/clauses`.
+
+### Résultats (408 contrats CUAD)
+Texte reconstruit identique pour **les 408** ; 96 244 segments complétés, **tous** avec rectangle(s)
+(un en moyenne) ; 94 % avec une section ; pages : 7 263 `texte`, 324 `peu_de_texte`, **48 `sans_texte`**
+(23 contrats). Les 2 contrats importés avant D-028 n'ont pas gardé leur PDF : statut seulement.
+
+### Décision
+*À compléter par Sara.*

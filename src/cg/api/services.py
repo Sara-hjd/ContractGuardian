@@ -18,6 +18,7 @@ import pymupdf
 from cg import config
 from cg.comparison.alertes import decider_alerte
 from cg.extraction.pipeline import ExtracteurClauses
+from cg.ingestion.metadonnees import enregistrer_metadonnees, lire_metadonnees
 from cg.ingestion.pdf import extraire_pdf, segmenter_pdf
 from cg.explicatif.recherche import rechercher_explicatif
 from cg.recherche.embeddings import Encodeur, vers_pgvector
@@ -105,6 +106,8 @@ class Services:
             segments = segmenter_pdf(document)
             contrat_id = enregistrer_document(connexion, document, segments, "import",
                                               f"pymupdf-{pymupdf.VersionBind}/blocs", chemin)
+            # D-028 : statut des pages, section et rectangles des segments (le PDF n'est pas gardé).
+            enregistrer_metadonnees(connexion, contrat_id, lire_metadonnees(chemin, document.texte))
         pages_vides = [p.numero for p in document.pages if not document.texte[p.debut:p.fin].strip()]
         with connexion.cursor() as c:
             c.execute("SELECT id, texte FROM segments WHERE contrat_id = %s ORDER BY debut", (contrat_id,))
@@ -134,12 +137,15 @@ class Services:
     def clauses(self, connexion: psycopg.Connection, contrat_id: int) -> list[dict]:
         """Clauses détectées, avec la citation exacte du segment et sa provenance."""
         with connexion.cursor() as c:
-            c.execute("""SELECT r.etiquette, r.score, r.modele, s.id, s.page, s.debut, s.fin, s.texte
+            c.execute("""SELECT r.etiquette, r.score, r.modele, s.id, s.page, s.debut, s.fin, s.texte,
+                                s.section, s.statut_extraction, s.rectangles
                          FROM resultats r JOIN segments s ON s.id = r.segment_id
                          WHERE s.contrat_id = %s AND r.tache = 'extraction'
                          ORDER BY r.etiquette, s.debut""", (contrat_id,))
+            # D-028 : section, statut d'extraction et rectangles [page, x0, y0, x1, y1] pour le surlignage.
             return [{"famille": f, "score": round(sc, 3), "modele": m, "segment_id": sid, "page": p,
-                     "debut": d, "fin": fi, "citation": t} for f, sc, m, sid, p, d, fi, t in c.fetchall()]
+                     "debut": d, "fin": fi, "citation": t, "section": sec, "statut_extraction": st,
+                     "rectangles": rect} for f, sc, m, sid, p, d, fi, t, sec, st, rect in c.fetchall()]
 
     # --- F5 : questions -----------------------------------------------------------------------------
     def repondre(self, connexion: psycopg.Connection, contrat_id: int, question: str, mode: str) -> dict:
