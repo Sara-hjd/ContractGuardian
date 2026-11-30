@@ -134,8 +134,10 @@
 - **Application** : PDF surligné par famille ; revue humaine « à vérifier » conservée ; traçabilité de
   chaque réponse et alerte (modèles, paramètres, passages récupérés) ; export PDF et JSON ; limites
   affichées ; comparaison V1/V2 (préparée par précaution) ; démonstration en 12 étapes dans le README.
-- **Gel des modèles (D-031)** : contenu accepté ; déclaration en attente de la relecture d'Ilyas (date
-  limite proposée : 2026-12-03). Ensuite : ouverture unique du test, sur décision écrite.
+- **Gel des modèles (D-031) : déclaré le 2026-11-30** (relecture d'Ilyas en présentiel). Plus aucun modèle
+  ni seuil ne change. Ensuite : ouverture unique du test, sur décision écrite de Sara (D-033).
+- **Limite de la comparaison V1/V2** : le seuil de similarité (0,6) qui sépare « modifié » de « supprimé +
+  ajouté » est fixé à la main et **n'a pas été évalué quantitativement**.
 
 ## Séance 3 (2026-11-30) : deux modes de questions, métadonnées, BM25 de F2, calibration, gel proposé
 
@@ -194,8 +196,8 @@
 | **D-028** | Métadonnées des segments | Section, statut, rectangles (sans changer le découpage) (Sara) |
 | **D-029** | Baseline BM25 de F2 | Mesurée ; ne change pas le choix des modèles (Sara) |
 | **D-030** | Calibration | Platt, affichage d'une certitude (Sara) |
-| **D-031** | Gel des modèles | Contenu accepté (Sara) ; **à déclarer** (relecture d'Ilyas ou date limite) |
-| **D-032** | Choix techniques de l'application | *Proposée* : rendu des pages côté serveur, revues, traces, rapports, V1/V2 |
+| **D-031** | Gel des modèles | **Accepté et déclaré** (Sara, 2026-11-30) ; relecture d'Ilyas en présentiel |
+| **D-032** | Choix techniques de l'application | Acceptée (Sara) ; limite : seuil V1/V2 (0,6) fixé à la main, non évalué |
 | **D-019** | Seuil confidentialité ; architecture F6 | 0,95 (exception au critère de D-012, différence de domaine NDA → contrats commerciaux) ; API + interface (Sara) |
 | **D-009** | Confidentialité : segmentation, négatifs | Coupe aux lignes, sans nda-18, négatifs dans les NDA (Sara, 2026-11-23) ; annotation CUAD plus tard |
 

@@ -52,6 +52,7 @@ LIMITES: tuple[str, ...] = (
     "Pages scannées (sans texte) non lues : elles sont signalées, pas analysées (pas d'OCR).",
     "Alertes expérimentales : chaque alerte est un point à relire, jamais une contradiction établie.",
     "La certitude affichée est une estimation calibrée sur des données de validation, pas une garantie.",
+    "Comparaison V1/V2 : le seuil de similarité (0,6) qui distingue « modifié » de « supprimé + ajouté » est fixé à la main, non évalué.",
 )
 DOSSIER_IMPORTS = config.RACINE / "data" / "imports"
 COULEURS_FAMILLES: dict[str, tuple[float, float, float]] = {

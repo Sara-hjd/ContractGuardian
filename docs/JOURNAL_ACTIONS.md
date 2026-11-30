@@ -2066,3 +2066,17 @@ dictionnaire des variables, MLflow complet, démonstration dans le README, compa
 - **Gel** : relecture d'Ilyas **pas encore faite** (aucun avis sur les PR #15 à #19, vérifié avec
   `gh pr view`) ; date limite proposée (2026-12-03 23:59) **en attente de l'accord de Sara** → le gel
   n'est **pas encore déclaré**.
+
+### T7 — Décisions de Sara ; **déclaration du gel** ; D-032 acceptée
+- **Décisions** : la date limite est abandonnée (Sara : relecture faite par ILyas394 **en présentiel**,
+  sur son poste) ; **gel déclaré maintenant** : D-031 « Acceptée et déclarée (Sara, 2026-11-30) » ;
+  D-032 acceptée avec une limite (seuil V1/V2 de 0,6 fixé à la main, non évalué).
+- **Point en suspens** : la **date de la relecture** n'était pas indiquée (le message contenait le
+  gabarit « [mets la date] ») ; Claude n'en a pas inventé : D-031 porte « [date à préciser par Sara] »,
+  à compléter sur son indication.
+- **Vérification au moment de la déclaration** : `cg.gel.verifier_modeles()` → 5 modèles « conformes ».
+- **Fichiers** : `docs/decisions.md` (D-031 : déclaration ; D-032 : acceptée + limite) ;
+  `src/cg/api/services.py` (7e limite affichée) ; `src/cg/gel.py` (paramètre V1/V2 figé ; libellé
+  « déclaré ») ; `tests/test_gel.py` (vérifie aussi ce paramètre) ; `docs/FICHE_ENCADRANT.md` ;
+  `docs/PROGRESS.md` ; `CLAUDE.md` (compteur). `pytest` → 70 passed.
+- **À partir d'ici : aucun modèle ni aucun seuil ne peut plus changer.**

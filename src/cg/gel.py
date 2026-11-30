@@ -13,7 +13,7 @@ from pathlib import Path
 from cg import config
 
 RACINE = Path(__file__).resolve().parents[2]
-VERSION_GEL: str = "D-031 (2026-11-30)"
+VERSION_GEL: str = "D-031 (déclaré le 2026-11-30)"
 
 # Fichier de poids de chaque modèle entraîné, et son empreinte SHA-256 tronquée (D-031).
 MODELES: dict[str, dict[str, str]] = {
@@ -34,6 +34,8 @@ SEUILS: dict[str, float] = {
     "F2 durée": 0.27, "F2 résiliation": 0.54, "F2 responsabilité": 0.34, "F2 confidentialité": 0.95,
     "F4 seuil document": 0.85, "F4 seuil évidence": 0.95,
     "F5 extractif (similarité)": 0.71, "F5 vérification NLI": 0.85, "F5 citation minimale (caractères)": 15,
+    # D-032 : paramètre fixé à la main, non évalué (limite affichée) ; figé lui aussi à la déclaration du gel.
+    "Comparaison V1/V2 (similarité « modifié »)": 0.6,
 }
 
 PARAMETRES_RAG: dict[str, object] = {

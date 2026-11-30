@@ -76,7 +76,7 @@ Sara est **en apprentissage**. Concrètement :
   | 1 | 2026-11-25 → 26 | Audit de conformité ; grille F3 à 3 étiquettes (D-020) ; D-021 en attente ; RAG de référence sur 200 questions avec qwen3-vl:8b-instruct ; D-022 acceptée et mise en œuvre |
   | 2 | 2026-11-26 → 27 | Vrai BM25 (D-024) ; seuil NLI 0,85 réglé sur le train (D-025) ; corpus explicatif 18 sources (D-023) ; fidélité préparée (D-026) ; D-027 proposée |
   | 3 | 2026-11-30 | D-027 (deux modes) ; métadonnées des segments (D-028) ; baseline BM25 de F2 (D-029) ; calibration (D-030) ; gel proposé (D-031) |
-  | 4 | 2026-11-30 | Dépendances figées ; registre du gel ; application (surlignage, revue, traces, export, limites, V1/V2) ; dictionnaire ; MLflow ; démo README ; **gel à déclarer** |
+  | 4 | 2026-11-30 | Dépendances figées ; registre du gel ; application (surlignage, revue, traces, export, limites, V1/V2) ; dictionnaire ; MLflow ; démo README ; **gel déclaré** (D-031) |
 
 - **Fin** : **uniquement sur instruction explicite de Sara** (« stop »). Claude marque alors cette section
   « terminée » et la règle habituelle « Sara exécute les commandes » reprend.

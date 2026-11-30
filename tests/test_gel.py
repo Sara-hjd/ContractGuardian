@@ -4,6 +4,7 @@ import pytest
 
 from cg import gel
 from cg.api import services
+from cg.comparison.versions import SIMILARITE_MIN_MODIFICATION
 from cg.extraction.pipeline import SEUILS as SEUILS_F2
 from cg.recherche.graphe import LONGUEUR_MIN_CITATION
 from cg.recherche.verification_nli import SEUIL_NLI_RAG
@@ -16,6 +17,7 @@ def test_seuils_du_code_egaux_au_gel() -> None:
     assert gel.SEUILS["F5 extractif (similarité)"] == services.SEUIL_EXTRACTIF
     assert gel.SEUILS["F5 vérification NLI"] == SEUIL_NLI_RAG
     assert gel.SEUILS["F5 citation minimale (caractères)"] == LONGUEUR_MIN_CITATION
+    assert gel.SEUILS["Comparaison V1/V2 (similarité « modifié »)"] == SIMILARITE_MIN_MODIFICATION
 
 
 def test_modeles_presents_conformes() -> None:
