@@ -2152,3 +2152,21 @@ rien télécharger** avant la validation de Sara ; (2) rédiger la décision éc
   laissée telle quelle, hors des commits de Claude.
 - Fichiers : `docs/decisions.md`, `docs/PROGRESS.md`, `docs/FICHE_ENCADRANT.md`, `CLAUDE.md` (compteur).
 - **Commandes Git** : `git add` ; `git commit` ; `git push` ; `gh pr create` (Ilyas mentionné).
+
+## Séance 5, seconde partie — 2026-11-30
+
+### V1 — Signature de D-033 : **absente du fichier**
+- Sara indique avoir signé ; vérification : `git diff docs/decisions.md` vide et la ligne de signature de D-033
+  est toujours « ______________ » ; le verrou (`signature_d033()`) ne trouve pas de signature.
+- **Conséquences** : rien n'est commité, la PR #21 n'est pas fusionnée, **le test n'est pas lancé**. Claude ne
+  signe pas à la place de Sara. Hypothèse : modification non enregistrée dans l'éditeur.
+- README : le message de Sara contenait encore le gabarit « [choisis : …] » ; modification laissée telle quelle,
+  hors des commits, en attente de son choix.
+
+### V2 — Recette sur le corpus personnel (indépendante du test, aucun modèle modifié)
+- **Commandes** : `curl -F "fichier=@data/raw/corpus_personnel/<n>.pdf" localhost:8000/contrats` pour les n° 1,
+  4 et 5 (ids 513, 514, 515) ; `/clauses` ; images de pages surlignées ; `/comparaisons?v1=514&v2=515`.
+- **Résultats** : critère n° 1 atteint (n° 4 : 3 familles surlignées distinctement sur une page, la 4e sur la
+  page précédente) ; n° 1 : 4 familles mais surlignage peu lisible et une erreur en résiliation ; V1/V2 : vrai
+  changement de durée (2025 → 2026) repéré, mais 163 changements dont beaucoup de bruit.
+- **Fichier** : `docs/analyses/recette_corpus_personnel.md` (références seulement).
