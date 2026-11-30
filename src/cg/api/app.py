@@ -201,3 +201,10 @@ def comparaison(v1: int, v2: int, s: Services = Depends(services), c: psycopg.Co
     _contrat_ou_404(s, c, v1)
     _contrat_ou_404(s, c, v2)
     return {**s.comparer_versions(c, v1, v2), "avertissement": AVERTISSEMENT}
+
+
+@app.get("/contrats/{contrat_id}/pages")
+def pages(contrat_id: int, s: Services = Depends(services), c: psycopg.Connection = Depends(connexion)) -> dict:
+    """Pages du contrat : dimensions et statut d'extraction (affichage du PDF et du surlignage)."""
+    contrat = _contrat_ou_404(s, c, contrat_id)
+    return {"contrat": contrat, "pages": s.pages(c, contrat_id)}
