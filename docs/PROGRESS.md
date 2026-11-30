@@ -73,6 +73,54 @@ Un bilan hebdomadaire est rédigé pour l'encadrant.
 
 ## Séances
 
+## 2026-11-30 — Séance 3 (mode sans limite) : D-027, métadonnées des segments, BM25 de F2, calibration, gel proposé
+
+- **Qui** : Sara-hjd (décision D-027)
+- **Branche** : `feat/seance3-d027-segments` (PR à relire par Ilyas avant le gel)
+- **Objectif** : dernières modifications avant le gel (🔒) ; proposition du gel. Test fermé.
+
+### Fait
+- **D-027 (acceptée)** : deux modes, « Question sur le contrat » (contrat seul) et « Expliquer un terme »
+  (corpus explicatif seul, attribution, mention « information générale ») ; guide des 25 questions v2
+  (dont 5 de définition).
+- **D-028 (proposée)** : section, statut d'extraction et rectangles de chaque segment, **sans changer le
+  texte ni le découpage** ; 408 contrats, 96 244 segments ; 48 pages sans texte repérées.
+- **D-029 (proposée)** : baseline BM25 de F2 : précision 0,50 atteinte seulement en durée (rappel 0,197) ;
+  les modèles appris restent bien meilleurs.
+- **D-030 (proposée)** : calibration ; tous les scores bruts sont trop optimistes ; certitude calibrée
+  affichée (NLI : ECE 0,213 → 0,049).
+- **D-031 (proposée)** : gel des modèles et seuils (tableau complet, empreintes des fichiers).
+
+### Avancement
+
+| Fonctionnalité | Statut | Commentaire |
+|---|---|---|
+| F1 Ingestion PDF et provenance | En cours | Section, statut, rectangles faits (D-028) ; OCR = extension |
+| F2 Extraction de clauses | En cours | Baselines complètes (mots-clés, BM25), calibration ; test final après le gel |
+| F3 Comparaison de paires de clauses | En cours | Annotation humaine à faire |
+| F4 NLI (ContractNLI) | En cours | Calibré ; test final après le gel |
+| F5 Recherche hybride et RAG avec abstention | En cours | Deux modes ; annotations (25 questions, fidélité) à faire |
+| F6 Interface analyste | En cours | Données de surlignage prêtes ; séance 4 |
+| F7 Traçabilité | En cours | Séance 4 |
+
+- **Étape du planning** : séance 3 terminée ; **gel à valider** (D-031), puis séance 4.
+
+### Ce que j'ai compris
+- **Surligner sans réentraîner** : un PDF est fait de blocs de texte avec leur rectangle ; on retrouve
+  pour chaque segment les blocs qu'il recouvre. Comme le texte reconstruit est **identique**, le
+  découpage ne bouge pas et les modèles restent valables.
+- **BM25 ne suffit pas pour F2** : il classe bien les passages pour une **question** (F5), mais décider
+  qu'un segment **est** une clause demande un modèle **appris** sur des exemples (TF-IDF, Transformer).
+  Une baseline sert à montrer ce que l'apprentissage apporte.
+- **Calibration** : un score de 0,9 n'est pas « juste 9 fois sur 10 ». On compare score et fréquence
+  observée (diagramme de fiabilité) ; Platt corrige l'écart avec deux paramètres. On mesure sur des
+  contrats **non vus** par le calibreur (2 plis), et on ne change aucune décision : on affiche seulement
+  une certitude plus honnête.
+- **Le gel** : on écrit la liste exacte des modèles et seuils (avec l'empreinte des fichiers) ; après,
+  plus aucun réglage, et le test ne s'ouvre qu'une fois.
+
+---
+
 ## 2026-11-26 → 27 — Séance 2 (mode sans limite) : BM25, seuil d'abstention, corpus explicatif, fidélité
 
 - **Qui** : Sara-hjd (décisions D-023 à D-026)

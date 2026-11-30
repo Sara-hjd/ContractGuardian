@@ -16,6 +16,7 @@ import psycopg
 import pymupdf
 
 from cg import config
+from cg.calibration import certitude
 from cg.comparison.alertes import decider_alerte
 from cg.extraction.pipeline import ExtracteurClauses
 from cg.ingestion.metadonnees import enregistrer_metadonnees, lire_metadonnees
@@ -56,6 +57,11 @@ def titre_libre(connexion: psycopg.Connection, titre: str) -> str:
                 return candidat
             n += 1
             candidat = f"{titre} (import {n})"
+
+
+def _arrondi(valeur: float | None) -> float | None:
+    """Arrondit une certitude à 2 décimales (``None`` si aucun calibreur n'est disponible)."""
+    return None if valeur is None else round(valeur, 2)
 
 
 class Services:
@@ -143,7 +149,9 @@ class Services:
                          WHERE s.contrat_id = %s AND r.tache = 'extraction'
                          ORDER BY r.etiquette, s.debut""", (contrat_id,))
             # D-028 : section, statut d'extraction et rectangles [page, x0, y0, x1, y1] pour le surlignage.
-            return [{"famille": f, "score": round(sc, 3), "modele": m, "segment_id": sid, "page": p,
+            # D-030 : « certitude » = score calibré (affichage seulement ; la décision reste sur le score brut).
+            return [{"famille": f, "score": round(sc, 3), "certitude": _arrondi(certitude(f"F2 {f}", sc)),
+                     "modele": m, "segment_id": sid, "page": p,
                      "debut": d, "fin": fi, "citation": t, "section": sec, "statut_extraction": st,
                      "rectangles": rect} for f, sc, m, sid, p, d, fi, t, sec, st, rect in c.fetchall()]
 
@@ -218,6 +226,8 @@ class Services:
         probas = probas_paires(modele, tokeniseur, [Paire("", "h", i, hypothese, s[4], 0) for i, s in enumerate(segments)],
                                appareil, 128)
         d = decider(probas, *SEUILS_NLI)
-        return {"etiquette": d.etiquette, "score": round(d.score, 3), "evidences": [
+        return {"etiquette": d.etiquette, "score": round(d.score, 3),
+                "certitude": _arrondi(certitude("F4 NLI (document)", d.score)) if d.etiquette != "NotMentioned" else None,
+                "evidences": [
             {"segment_id": segments[i][0], "page": segments[i][1], "debut": segments[i][2], "fin": segments[i][3],
              "citation": segments[i][4]} for i in d.evidences]}

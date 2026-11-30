@@ -1383,6 +1383,17 @@ le même jeu de test. La baseline mots-clés existe ; BM25 manquait (audit).
   la baseline mots-clés (sans seuil) est recalculée dans le même script ; TF-IDF et Transformer sont
   repris de D-012 (même critère, même validation).
 
+### Résultats (validation ; `docs/analyses/f2_bm25_calibration_val.md`)
+- **durée** : seuil 10,9 → rappel par annotation **0,197** (précision 0,667) ; TF-IDF 0,870, Transformer 0,909.
+- **résiliation** et **responsabilité** : **aucun seuil n'atteint la précision 0,50** (max 0,333 et 0,455).
+- Mots-clés : rappel par annotation 0,750 / 0,562 / 0,784, mais précision 0,09 à 0,21 (non admissible).
+- **Lecture** : BM25 est le meilleur classement par mots pour **retrouver un passage** (F5), mais sans
+  apprentissage il ne sait pas **décider qu'un segment est une clause** (F2). Le choix des modèles de F2
+  (D-012) ne change pas.
+- **Seuils figés pour la comparaison finale sur le test** (proposés, voir D-031) : durée 10,903 (critère
+  de D-012) ; résiliation 9,130 et responsabilité 10,134 (meilleur F1 par segment sur la validation,
+  puisque le critère n'est pas atteignable).
+
 ### Décision
 *À compléter par Sara.*
 
@@ -1418,6 +1429,66 @@ décision** (les seuils de D-012, D-014, D-019, D-025 restent appliqués aux sco
 - **Règle d'adoption (fixée d'avance)** : un calibreur est adopté pour un score si l'ECE diminue sur
   données non vues ; il est alors réajusté sur toute la validation (ou tout le dev) et sert **seulement
   à l'affichage** de la certitude. Le test reste fermé.
+
+### Résultats (`docs/analyses/f2_bm25_calibration_val.md`, figure `calibration_validation.png`)
+| Score | ECE brut → calibré (non vu) | Paramètres adoptés (a, b) |
+|---|---|---|
+| F2 durée | 0,0074 → 0,0024 | 0,776 ; −1,607 |
+| F2 résiliation | 0,0083 → 0,0012 | 0,832 ; −1,593 |
+| F2 responsabilité | 0,0057 → 0,0017 | 0,626 ; −2,243 |
+| F2 confidentialité | 0,078 → 0,013 | 0,755 ; −2,020 |
+| F4 NLI (document) | **0,213 → 0,049** | 1,355 ; −3,879 |
+
+Certitude = 1 / (1 + exp(−(a · logit(score) + b))). Tous les scores bruts sont **trop optimistes** ;
+les 5 calibreurs sont adoptés **pour l'affichage** (`src/cg/calibration.py` ; champ `certitude` des
+routes `/clauses` et `/nli`). Aucune décision ne change.
+
+### Décision
+*À compléter par Sara.*
+
+---
+
+## D-031 — Gel des modèles et des seuils avant l'ouverture du test
+
+- **Date** : 2026-11-30
+- **Statut** : **Proposée** (à valider par Sara ; **Ilyas relit les PR #18 et suivantes avant le gel**)
+
+### Contexte
+Les séances 2 et 3 ont terminé tout ce qui modifie un modèle, un seuil ou le RAG. Le gel fixe la liste
+**définitive** des modèles et des seuils ; après lui, plus aucun réglage, puis (séance 5) l'ouverture
+**unique** du test sur décision écrite de Sara. Les séances 4 (application) et 6 (annotations) ne
+modifient aucun modèle.
+
+### Ce qui serait figé
+
+| Fonction | Modèle (fichier, empreinte SHA-256 tronquée) | Réglages et seuils | Décisions |
+|---|---|---|---|
+| F1 | PyMuPDF 1.28.2, mode « blocs » ; découpage v1 | statut de page : < 200 caractères = `peu_de_texte` ; titres : heuristique | D-008, D-028 |
+| F2 durée | Legal-BERT small, poids atténué (`f2-cuad-legal-bert-small-poids-racine`, `73343da024345072`) | seuil **0,27** | D-012 |
+| F2 résiliation | TF-IDF bigrammes + régression logistique, C = 10 (`f2-resiliation-tfidf.joblib`, `a5d709420946dc19`) | seuil **0,54** | D-011, D-012 |
+| F2 responsabilité | même Transformer que la durée | seuil **0,34** | D-012 |
+| F2 confidentialité | Legal-BERT small (`f2-confidentialite-legal-bert-small`, `a756618c664935a0`) | seuil **0,95** | D-013, D-019 |
+| F2 baselines (comparaison finale) | mots-clés (`cg.extraction.mots_cles`) ; BM25 (k1 1,2 ; b 0,75) | BM25 : durée 10,903 ; résiliation 9,130 ; responsabilité 10,134 | D-006, D-029 |
+| F3 | règle d'alerte v1 (paires du même thème) ; NLI de F4 non utilisé pour décider | inchangée (figée avant les annotations) | D-018, D-020 |
+| F4 | Legal-BERT small, paires (`f4-nli-legal-bert-small`, `dc9ae866d5793e52`) | seuil document **0,85** ; évidence **0,95** | D-014 |
+| F5 recherche | bge-small-en-v1.5 (384 dimensions) + **BM25** (k1 1,2 ; b 0,75), fusion RRF (k = 60), recherche dans le contrat | 5 passages pour le LLM ; 10 pour l'extractif | D-015, D-024 |
+| F5 extractif | premier passage si similarité ≥ **0,71** | seuil réglé sur le train | D-017, D-024 |
+| F5 RAG | `qwen3-vl:8b-instruct` (Ollama `70e58e37beb1`), température 0,6, top_p 0,95, top_k 20, graine 0, contexte 8 192 | citation mot pour mot ≥ 15 caractères ; vérification NLI **0,85** ; contrat seul | D-016, D-017, D-022, D-025, D-027 |
+| F5 « Expliquer un terme » | même LLM ; corpus explicatif (18 sources, 6 349 segments) | 3 documents ; extraits vérifiés mot pour mot | D-023, D-027 |
+| Certitude affichée | Platt (`models/calibration.json`, `04b1b305aef1c14d`) | paramètres de D-030 (affichage seulement) | D-030 |
+
+### Conditions avant de déclarer le gel
+1. **Relecture par Ilyas** des PR #18 et suivantes (demandée par Sara).
+2. Décisions **D-028, D-029, D-030** acceptées (ou corrigées) par Sara.
+3. Versions exactes des dépendances figées (`requirements.lock`, séance 4) : un changement de version
+   de PyMuPDF, de transformers ou d'Ollama pourrait changer les résultats.
+
+### Après le gel (rappel)
+- Interdit : réentraîner, changer un seuil, changer la recherche ou le prompt du RAG.
+- Permis : l'interface, l'export, la traçabilité, la documentation (séance 4) ; les annotations F3 et
+  F5 et leurs mesures (séance 6) ; le corpus personnel (séance 5), **jamais** utilisé pour régler.
+- Le test (CUAD : 102 contrats ; ContractNLI : partition officielle) s'ouvre **une seule fois**, sur
+  **décision écrite de Sara** dans ce fichier.
 
 ### Décision
 *À compléter par Sara.*
