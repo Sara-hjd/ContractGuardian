@@ -1987,3 +1987,96 @@ gel des modèles (liste des modèles et seuils définitifs), à valider par Sara
   `CLAUDE.md` (compteur).
 - **Commandes Git** : `git add` ; `git commit` ; `git push -u origin feat/seance3-d027-segments` ;
   `gh pr create` (Ilyas mentionné) ; **PR laissée ouverte** pour la relecture d'Ilyas avant le gel.
+
+---
+
+## Séance 4 (mode sans limite) — 2026-11-30 — dépendances, gel, application
+
+**Décisions de Sara** : D-028, D-029, D-030 acceptées ; D-031 contenu accepté, gel à déclarer en
+séance 4 (dépendances figées + relecture d'Ilyas ou date limite). PR #19 fusionnée
+(`gh pr merge 19 --merge --delete-branch` → `7a17770`). Branche : `git switch -c feat/seance4-application`.
+
+**Plan annoncé** : (1) figer les dépendances ; (2) déclarer le gel quand ses conditions sont remplies ;
+(3) application, **sans aucun changement de modèle ni de seuil** : PDF surligné par famille, bouton « à
+vérifier » avec statut conservé, export PDF et JSON, traçabilité des réponses, limites affichées,
+dictionnaire des variables, MLflow complet, démonstration dans le README, comparaison V1/V2.
+
+### T1 — Dépendances figées (condition 1 du gel)
+- **Fichiers** : `requirements.txt` (versions exactes `==`) ; `requirements-lock.txt` (nouveau :
+  `.venv/bin/pip freeze --exclude-editable`) ; `frontend/package.json` (versions exactes, reprises de
+  `package-lock.json`) ; `frontend/package-lock.json` (`npm install --package-lock-only` : seuls les
+  intervalles de versions changent, pas les paquets).
+- **Vérifications** : `pip check` → aucune incohérence ; `npm run build` → OK.
+- **Explication simple** : « `>=2.2` » veut dire « 2.2 ou plus récent » : dans six mois, une autre
+  personne installerait une autre version, qui pourrait extraire le texte ou calculer les scores un peu
+  différemment. « `==3.1.1` » garantit exactement la même version.
+- **Date limite proposée** pour la relecture d'Ilyas : 2026-12-03 23:59 (dans D-031, à accepter par Sara).
+
+### T2 — Registre du gel et test de conformité
+- **Fichiers** : `src/cg/gel.py` (modèles figés avec empreintes, seuils, paramètres du RAG) ;
+  `tests/test_gel.py` (le code applique exactement les seuils de D-031 ; les 5 fichiers de modèles sont
+  « conformes »).
+
+### T3 — Application : PDF conservé et surligné, revues, traçabilité, rapports, comparaison V1/V2
+- **Base** : `db/init/005_application.sql` (colonne `contrats.chemin_pdf` ; tables `revues` et `executions`),
+  appliqué avec `docker exec -i cg-postgres psql … < db/init/005_application.sql` ; chemins des 408 PDF
+  CUAD enregistrés ; `data/imports/` (PDF importés, **jamais commités**, ajouté au `.gitignore`).
+- **Fichiers** : `src/cg/api/services.py` (PDF conservé à l'import ; `_tracer` pour chaque question,
+  explication, hypothèse NLI, calcul d'alertes et comparaison ; revues ; image de page surlignée ;
+  rapport JSON et PDF ; limites ; couleurs des familles) ; `src/cg/api/app.py` (routes
+  `/contrats/{id}/pages/{n}/image`, `/contrats/{id}/revues`, `/contrats/{id}/executions`, `/executions/{id}`,
+  `/contrats/{id}/rapport.json`, `/rapport.pdf`, `/comparaisons` ; `/sante` donne limites et état des
+  modèles) ; `src/cg/comparison/versions.py` + `tests/test_versions.py` ; `frontend/src/App.jsx`, `App.css`
+  (onglets Document, Historique, Comparer V1/V2 ; boutons de revue ; traces ; export ; limites) ;
+  `frontend/eslint.config.js` (règle `react/prop-types` désactivée : projet sans PropTypes).
+- **Essais réels par l'API** :
+  - import d'un contrat de **validation** CUAD (`demo_val`, id 498 : 6 pages, 139 segments, 9 clauses,
+    0 segment non traçable) ; clauses avec certitude, section et rectangles ;
+  - image de la page 2 surlignée par famille (PNG 122 ko) ;
+  - revue « à vérifier » enregistrée puis relue ; question RAG → trace n° 1 (versions figées, 5 passages
+    avec rangs et scores) ;
+  - rapport JSON (9 clauses, 1 question, statut de revue) et PDF (2 pages ; corrigé : tampon mémoire
+    `io.BytesIO` au lieu d'un fichier temporaire refusé par PyMuPDF) ;
+  - comparaison V1/V2 avec **deux PDF inventés** pour l'essai : modification « thirty (30) → ninety (90) »
+    en résiliation et ajout d'une clause de responsabilité bien repérés ; ces deux contrats ont ensuite
+    été **supprimés** de la base et de `data/imports/`.
+- API redémarrée deux fois : à chaque fois, **seul** le processus lancé par Claude (vérifié avec
+  `lsof -iTCP:8000` et `ps`) a été arrêté.
+- `pytest` → 70 passed ; `npm run lint` → aucune erreur ; `npm run build` → OK.
+
+### T4 — Dictionnaire des données
+- **Fichier** : `docs/DICTIONNAIRE_DONNEES.md` (nouveau) : toutes les tables et colonnes (lues dans la base
+  avec `information_schema`), les fichiers commités (références seulement), les fichiers locaux, les
+  variables de configuration.
+
+### T5 — MLflow complet
+- **Fichiers** : `evaluation/critere_selection_f2_equitable.py` et `evaluation/seuil_confidentialite.py`
+  (enregistrement MLflow ajouté) ; `evaluation/completer_mlflow.py` (nouveau : prédictions F3 v1, gel).
+- **Commandes** : `PYTHONPATH=src .venv/bin/python -u evaluation/completer_mlflow.py` ;
+  `… evaluation/seuil_confidentialite.py` ; `… evaluation/critere_selection_f2_equitable.py`.
+- **Résultats** : F3 : 41 alertes sur 47 paires (comme dans D-018) ; gel : 5 modèles conformes ;
+  confidentialité : critère « à la lettre » 0,07 (exception 0,95 de D-019, inchangée) ; F2 : seuils
+  **identiques** à D-012 (0,27 ; 0,54 ; 0,34) → les calculs sont reproductibles.
+- Noms de paramètres MLflow nettoyés (sans accents, refusés par MLflow).
+
+### T6 — README : installation exacte et démonstration ; décisions
+- **Fichiers** : `README.md` (installation avec `requirements-lock.txt` et `npm ci` ; section
+  « Démonstration (≈ 10 minutes) » : lancement, contrôle, scénario en 12 étapes, limites ; statuts F1, F2,
+  F4, F6, F7) ; `docs/decisions.md` (D-032 proposée ; note de mise en œuvre dans D-021).
+- **Gel** : relecture d'Ilyas **pas encore faite** (aucun avis sur les PR #15 à #19, vérifié avec
+  `gh pr view`) ; date limite proposée (2026-12-03 23:59) **en attente de l'accord de Sara** → le gel
+  n'est **pas encore déclaré**.
+
+### T7 — Décisions de Sara ; **déclaration du gel** ; D-032 acceptée
+- **Décisions** : la date limite est abandonnée (Sara : relecture faite par ILyas394 **en présentiel**,
+  sur son poste) ; **gel déclaré maintenant** : D-031 « Acceptée et déclarée (Sara, 2026-11-30) » ;
+  D-032 acceptée avec une limite (seuil V1/V2 de 0,6 fixé à la main, non évalué).
+- **Point en suspens** : la **date de la relecture** n'était pas indiquée (le message contenait le
+  gabarit « [mets la date] ») ; Claude n'en a pas inventé : D-031 porte « [date à préciser par Sara] »,
+  à compléter sur son indication.
+- **Vérification au moment de la déclaration** : `cg.gel.verifier_modeles()` → 5 modèles « conformes ».
+- **Fichiers** : `docs/decisions.md` (D-031 : déclaration ; D-032 : acceptée + limite) ;
+  `src/cg/api/services.py` (7e limite affichée) ; `src/cg/gel.py` (paramètre V1/V2 figé ; libellé
+  « déclaré ») ; `tests/test_gel.py` (vérifie aussi ce paramètre) ; `docs/FICHE_ENCADRANT.md` ;
+  `docs/PROGRESS.md` ; `CLAUDE.md` (compteur). `pytest` → 70 passed.
+- **À partir d'ici : aucun modèle ni aucun seuil ne peut plus changer.**

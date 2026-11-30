@@ -22,3 +22,24 @@ nav button.actif { background: #2b59c3; color: white; border-color: #2b59c3; }
 .message { font-size: 0.9em; }
 .citation.explicatif { border-left-color: #8e44ad; background: #f7f2fa; }
 .attribution { margin-top: 6px; font-size: 0.8em; color: #555; }
+
+/* Séance 4 : revue, document surligné, traces, limites, export. */
+.revue { display: inline-flex; gap: 4px; margin-left: 8px; }
+.revue button { font-size: 0.75em; padding: 2px 6px; border: 1px solid #bbb; background: white; border-radius: 4px; cursor: pointer; }
+.revue button.actif.a_verifier { background: #e0a800; color: white; border-color: #e0a800; }
+.revue button.actif.verifie { background: #27ae60; color: white; border-color: #27ae60; }
+.revue button.actif.rejete { background: #7f8c8d; color: white; border-color: #7f8c8d; }
+.lien { background: none; border: none; color: #2b59c3; cursor: pointer; text-decoration: underline; font-size: 0.85em; margin-left: 8px; padding: 0; }
+.trace pre { background: #f4f6fa; padding: 8px; font-size: 0.75em; max-height: 320px; overflow: auto; }
+.outils { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin-bottom: 8px; }
+.legende { display: inline-flex; align-items: center; gap: 4px; font-size: 0.85em; }
+.pastille { display: inline-block; width: 12px; height: 12px; border-radius: 2px; opacity: 0.6; }
+.pastille.cite { background: white; border: 2px solid #d91a1a; opacity: 1; }
+.page-pdf { max-width: 100%; border: 1px solid #ddd; }
+.limites { margin: -8px 0 16px; font-size: 0.85em; }
+.export { margin-left: auto; font-size: 0.85em; align-self: center; }
+.execution { border-bottom: 1px solid #eee; padding: 8px 0; }
+.resume { border-collapse: collapse; margin: 8px 0 16px; font-size: 0.9em; }
+.resume td, .resume th { border: 1px solid #ddd; padding: 4px 10px; }
+.resume tr { cursor: pointer; }
+.resume tr.choisi { background: #eef3ff; }

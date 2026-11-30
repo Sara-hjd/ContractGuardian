@@ -73,6 +73,55 @@ Un bilan hebdomadaire est rédigé pour l'encadrant.
 
 ## Séances
 
+## 2026-11-30 — Séance 4 (mode sans limite) : dépendances figées, application complète, gel préparé
+
+- **Qui** : Claude (mode « Claude exécute tout »), décisions de Sara (D-028 à D-031)
+- **Branche** : `feat/seance4-application` (PR à relire par Ilyas)
+- **Objectif** : figer les dépendances, préparer la déclaration du gel, compléter l'application **sans
+  toucher aux modèles**.
+
+### Fait
+- **Dépendances figées** : `requirements.txt` (`==`), `requirements-lock.txt` (environnement complet),
+  `package.json` exact ; registre du gel `src/cg/gel.py` et test « seuils du code = seuils du gel ».
+- **Application** : PDF **surligné par famille** (onglet Document, « voir dans le PDF ») ; boutons **À vérifier /
+  Vérifié / Rejeté** conservés en base ; **traçabilité** de chaque réponse, alerte, hypothèse et comparaison ;
+  **export PDF et JSON** ; **limites** affichées ; onglet **Historique** ; **comparaison V1/V2**.
+- **Documentation** : dictionnaire des données ; procédure de démonstration dans le README ; MLflow complet
+  (seuils de F2 recalculés **identiques**).
+- **Gel** : **déclaré le 2026-11-30** par Sara (D-031), après la relecture d'Ilyas en présentiel ;
+  plus aucun modèle ni seuil ne peut changer.
+
+### Avancement
+
+| Fonctionnalité | Statut | Commentaire |
+|---|---|---|
+| F1 Ingestion PDF et provenance | Fait | Page, positions, section, statut, rectangles |
+| F2 Extraction de clauses | Modèles figés | Test final après la déclaration du gel |
+| F3 Comparaison de paires de clauses | En cours | Annotation humaine à faire |
+| F4 NLI (ContractNLI) | Modèle figé | Test final après la déclaration du gel |
+| F5 Recherche hybride et RAG avec abstention | Modèles figés | Annotations (25 questions, fidélité) à faire |
+| F6 Interface analyste | Fait | Surlignage, revue, export, comparaison V1/V2, limites |
+| F7 Traçabilité | Fait | Table `executions`, versions figées, MLflow complet |
+
+- **Étape du planning** : séance 4 terminée, **sauf la déclaration du gel** ; prochaine : séance 5
+  (corpus personnel, décision écrite d'ouverture du test, évaluation finale).
+
+### Ce que j'ai compris
+- **Figer les versions** : « `>=` » laisse installer une version plus récente demain ; « `==` » et le fichier
+  complet (`requirements-lock.txt`, `package-lock.json`) garantissent le même environnement pour Ilyas,
+  l'encadrant et le jury.
+- **Un registre du gel en code** (`cg/gel.py`) et un test : si quelqu'un change un seuil par erreur, le
+  test échoue ; et chaque réponse enregistre les versions exactes utilisées.
+- **Traçabilité** : pour chaque réponse, on peut retrouver *quels* passages ont été lus, *quel* modèle a
+  répondu, avec *quels* réglages, et ce que l'humain en a pensé (revue). C'est ce que demande F7.
+- **Surligner** : on dessine sur la page les rectangles des blocs (D-028), une couleur par famille ; on
+  n'a besoin ni d'un nouveau modèle ni d'un lecteur PDF dans le navigateur.
+- **Comparer deux versions** : on aligne les segments (comme `diff` pour du code) ; un segment proche mais
+  différent est « modifié », et on montre les mots retirés et ajoutés ; l'outil ne dit pas si le changement
+  est important.
+
+---
+
 ## 2026-11-30 — Séance 3 (mode sans limite) : D-027, métadonnées des segments, BM25 de F2, calibration, gel proposé
 
 - **Qui** : Claude (mode « Claude exécute tout »), décision D-027 de Sara
