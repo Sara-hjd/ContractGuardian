@@ -2011,3 +2011,35 @@ dictionnaire des variables, MLflow complet, démonstration dans le README, compa
   personne installerait une autre version, qui pourrait extraire le texte ou calculer les scores un peu
   différemment. « `==3.1.1` » garantit exactement la même version.
 - **Date limite proposée** pour la relecture d'Ilyas : 2026-12-03 23:59 (dans D-031, à accepter par Sara).
+
+### T2 — Registre du gel et test de conformité
+- **Fichiers** : `src/cg/gel.py` (modèles figés avec empreintes, seuils, paramètres du RAG) ;
+  `tests/test_gel.py` (le code applique exactement les seuils de D-031 ; les 5 fichiers de modèles sont
+  « conformes »).
+
+### T3 — Application : PDF conservé et surligné, revues, traçabilité, rapports, comparaison V1/V2
+- **Base** : `db/init/005_application.sql` (colonne `contrats.chemin_pdf` ; tables `revues` et `executions`),
+  appliqué avec `docker exec -i cg-postgres psql … < db/init/005_application.sql` ; chemins des 408 PDF
+  CUAD enregistrés ; `data/imports/` (PDF importés, **jamais commités**, ajouté au `.gitignore`).
+- **Fichiers** : `src/cg/api/services.py` (PDF conservé à l'import ; `_tracer` pour chaque question,
+  explication, hypothèse NLI, calcul d'alertes et comparaison ; revues ; image de page surlignée ;
+  rapport JSON et PDF ; limites ; couleurs des familles) ; `src/cg/api/app.py` (routes
+  `/contrats/{id}/pages/{n}/image`, `/contrats/{id}/revues`, `/contrats/{id}/executions`, `/executions/{id}`,
+  `/contrats/{id}/rapport.json`, `/rapport.pdf`, `/comparaisons` ; `/sante` donne limites et état des
+  modèles) ; `src/cg/comparison/versions.py` + `tests/test_versions.py` ; `frontend/src/App.jsx`, `App.css`
+  (onglets Document, Historique, Comparer V1/V2 ; boutons de revue ; traces ; export ; limites) ;
+  `frontend/eslint.config.js` (règle `react/prop-types` désactivée : projet sans PropTypes).
+- **Essais réels par l'API** :
+  - import d'un contrat de **validation** CUAD (`demo_val`, id 498 : 6 pages, 139 segments, 9 clauses,
+    0 segment non traçable) ; clauses avec certitude, section et rectangles ;
+  - image de la page 2 surlignée par famille (PNG 122 ko) ;
+  - revue « à vérifier » enregistrée puis relue ; question RAG → trace n° 1 (versions figées, 5 passages
+    avec rangs et scores) ;
+  - rapport JSON (9 clauses, 1 question, statut de revue) et PDF (2 pages ; corrigé : tampon mémoire
+    `io.BytesIO` au lieu d'un fichier temporaire refusé par PyMuPDF) ;
+  - comparaison V1/V2 avec **deux PDF inventés** pour l'essai : modification « thirty (30) → ninety (90) »
+    en résiliation et ajout d'une clause de responsabilité bien repérés ; ces deux contrats ont ensuite
+    été **supprimés** de la base et de `data/imports/`.
+- API redémarrée deux fois : à chaque fois, **seul** le processus lancé par Claude (vérifié avec
+  `lsof -iTCP:8000` et `ps`) a été arrêté.
+- `pytest` → 70 passed ; `npm run lint` → aucune erreur ; `npm run build` → OK.
