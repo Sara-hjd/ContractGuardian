@@ -73,6 +73,38 @@ Un bilan hebdomadaire est rédigé pour l'encadrant.
 
 ## Séances
 
+## 2026-11-30 — Séance 5 (mode sans limite), première partie : gel déclaré, corpus personnel, scripts du test
+
+- **Qui** : Sara-hjd (décisions D-031 déclaré, D-032, D-033, D-034)
+- **Branche** : `docs/seance5-corpus-ouverture-test`
+
+### Fait
+- **Gel déclaré** (D-031) : relecture d'Ilyas en présentiel le 2026-11-26 ; plus aucun modèle ni seuil ne change.
+- **Corpus personnel** (D-034) : 10 contrats EDGAR (2022-2025, hors CUAD) téléchargés selon la politique de la
+  SEC, empreintes, PDF générés à partir du HTML (conversion corrigée : texte complet), provenance documentée.
+  Le n° 4 convient (paire réelle V1/V2 avec le n° 5).
+- **Évaluation finale** (D-033) : script unique et verrouillé ; contrôle sur la validation : **tous les chiffres
+  publiés sont retrouvés à l'identique**. Le test reste **fermé** jusqu'à la signature de Sara.
+
+### Avancement
+- F1, F6, F7 : faits. F2, F4, F5 : modèles figés ; **évaluation finale sur le test prête, en attente de
+  signature**. F3 : annotation humaine à faire.
+- **Étape du planning** : séance 5, première partie terminée ; seconde partie : exécution unique du test après
+  signature, puis recette sur un contrat du corpus personnel.
+
+### Ce que j'ai compris
+- **Pourquoi un script verrouillé** : le test ne doit servir qu'une fois, pour mesurer, jamais pour choisir. Le
+  script refuse de s'exécuter sur le test sans ma signature écrite : l'erreur « je regarde juste pour voir » est
+  impossible.
+- **Pourquoi le contrôler d'abord sur la validation** : s'il retrouve exactement les chiffres déjà publiés, on
+  sait qu'il applique le même protocole ; une différence sur le test viendra des données, pas d'un bug.
+- **Intervalle de confiance par bootstrap** : on retire au hasard des contrats (avec remise) 1 000 fois et on
+  recalcule la mesure ; l'intervalle où tombent 95 % des valeurs montre la marge d'incertitude.
+- **Corpus personnel** : des contrats que les modèles n'ont jamais vus ; leur conversion HTML → PDF doit garder
+  **tout** le texte (vérifié mot à mot), sinon l'outil serait jugé sur un document tronqué.
+
+---
+
 ## 2026-11-30 — Séance 4 (mode sans limite) : dépendances figées, application complète, gel préparé
 
 - **Qui** : Sara-hjd (décisions D-028 à D-031)
