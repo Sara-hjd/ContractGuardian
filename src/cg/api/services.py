@@ -3,10 +3,17 @@
 Place dans le projet : l'API (``app.py``) n'est qu'une façade HTTP ; tout le travail est ici, et
 réutilise les modules de F1 à F5. Les modèles lourds sont chargés à la première utilisation.
 Chaque sortie référence ses segments avec page et positions (règle 1).
+
+Séance 4 (aucun modèle ni seuil modifié, gel D-031) : PDF conservé et pages surlignées par famille,
+revues humaines (« à vérifier »), traçabilité de chaque exécution (F7), rapport JSON et PDF.
 """
 
+import io
 import itertools
+import json
+import shutil
 import tempfile
+import time
 from dataclasses import asdict
 from functools import cached_property
 from pathlib import Path
@@ -15,7 +22,7 @@ import numpy as np
 import psycopg
 import pymupdf
 
-from cg import config
+from cg import config, gel
 from cg.calibration import certitude
 from cg.comparison.alertes import decider_alerte
 from cg.extraction.pipeline import ExtracteurClauses
@@ -28,7 +35,7 @@ from cg.recherche.graphe import MENTION_EXPLICATION, construire_graphe, construi
 from cg.recherche.hybride import rechercher
 from cg.recherche.llm import discuter
 from cg.recherche.verification_nli import SEUIL_NLI_RAG, creer_verificateur
-from cg.stockage.depot import compter_segments_non_tracables, enregistrer_document
+from cg.stockage.depot import compter_segments_non_tracables, empreinte_fichier, enregistrer_document
 
 AVERTISSEMENT = ("ContractGuardian est une aide à la lecture : il ne donne pas d'avis juridique. "
                  "Vérifiez toujours le passage cité dans le contrat.")
@@ -37,6 +44,20 @@ SEUILS_NLI = (0.85, 0.95)            # D-014 (document, évidence), réglés sur
 PAIRES_FAMILLES = [("durée", "résiliation"), ("responsabilité", "responsabilité"),
                    ("résiliation", "résiliation"), ("durée", "durée")]
 MAX_PAIRES_ALERTES = 30
+# Limites affichées dans l'interface et les rapports (cahier des charges, sections 7 et 15).
+LIMITES: tuple[str, ...] = (
+    "Contrats commerciaux rédigés en anglais ; lecture d'ensemble du droit commercial général, sans droit national particulier.",
+    "Aide à la lecture : aucun avis juridique, aucune qualification de légalité, aucune note de risque.",
+    "Modèles appris sur des contrats publics américains (CUAD, ContractNLI) : un autre type de contrat peut être moins bien lu.",
+    "Pages scannées (sans texte) non lues : elles sont signalées, pas analysées (pas d'OCR).",
+    "Alertes expérimentales : chaque alerte est un point à relire, jamais une contradiction établie.",
+    "La certitude affichée est une estimation calibrée sur des données de validation, pas une garantie.",
+)
+DOSSIER_IMPORTS = config.RACINE / "data" / "imports"
+COULEURS_FAMILLES: dict[str, tuple[float, float, float]] = {
+    "durée": (0.17, 0.35, 0.76), "résiliation": (0.80, 0.33, 0.10),
+    "responsabilité": (0.56, 0.27, 0.68), "confidentialité": (0.15, 0.60, 0.35),
+}
 
 
 def titre_libre(connexion: psycopg.Connection, titre: str) -> str:
@@ -57,6 +78,13 @@ def titre_libre(connexion: psycopg.Connection, titre: str) -> str:
                 return candidat
             n += 1
             candidat = f"{titre} (import {n})"
+
+
+def _passages(trouves: list) -> list[dict]:
+    """Passages récupérés par la recherche, pour la traçabilité (sans leur texte, déjà en base)."""
+    return [{"segment_id": r.segment_id, "page": r.page, "debut": r.debut, "fin": r.fin,
+             "rang_mots": r.rang_mots, "rang_sens": r.rang_sens, "similarite": round(r.similarite, 4),
+             "score_rrf": round(r.score_rrf, 5)} for r in trouves]
 
 
 def _arrondi(valeur: float | None) -> float | None:
@@ -112,8 +140,15 @@ class Services:
             segments = segmenter_pdf(document)
             contrat_id = enregistrer_document(connexion, document, segments, "import",
                                               f"pymupdf-{pymupdf.VersionBind}/blocs", chemin)
-            # D-028 : statut des pages, section et rectangles des segments (le PDF n'est pas gardé).
+            # D-028 : statut des pages, section et rectangles des segments.
             enregistrer_metadonnees(connexion, contrat_id, lire_metadonnees(chemin, document.texte))
+            # Le PDF est conservé (jamais commité) pour l'afficher et le surligner.
+            DOSSIER_IMPORTS.mkdir(parents=True, exist_ok=True)
+            cible = DOSSIER_IMPORTS / f"{empreinte_fichier(chemin)}.pdf"
+            shutil.copyfile(chemin, cible)
+            with connexion.cursor() as c:
+                c.execute("UPDATE contrats SET chemin_pdf = %s WHERE id = %s",
+                          (str(cible.relative_to(config.RACINE)), contrat_id))
         pages_vides = [p.numero for p in document.pages if not document.texte[p.debut:p.fin].strip()]
         with connexion.cursor() as c:
             c.execute("SELECT id, texte FROM segments WHERE contrat_id = %s ORDER BY debut", (contrat_id,))
@@ -134,17 +169,19 @@ class Services:
     def contrat(self, connexion: psycopg.Connection, contrat_id: int) -> dict | None:
         """Informations d'un contrat, ou ``None`` s'il n'existe pas."""
         with connexion.cursor() as c:
-            c.execute("SELECT id, titre, nb_pages, importe_le FROM contrats WHERE id = %s", (contrat_id,))
+            c.execute("SELECT id, titre, nb_pages, importe_le, chemin_pdf FROM contrats WHERE id = %s", (contrat_id,))
             ligne = c.fetchone()
-        return None if ligne is None else {"id": ligne[0], "titre": ligne[1], "nb_pages": ligne[2],
-                                           "importe_le": ligne[3].isoformat()}
+        if ligne is None:
+            return None
+        return {"id": ligne[0], "titre": ligne[1], "nb_pages": ligne[2], "importe_le": ligne[3].isoformat(),
+                "pdf_disponible": bool(ligne[4]) and (config.RACINE / ligne[4]).exists()}
 
     # --- F2 : clauses -------------------------------------------------------------------------------
     def clauses(self, connexion: psycopg.Connection, contrat_id: int) -> list[dict]:
         """Clauses détectées, avec la citation exacte du segment et sa provenance."""
         with connexion.cursor() as c:
             c.execute("""SELECT r.etiquette, r.score, r.modele, s.id, s.page, s.debut, s.fin, s.texte,
-                                s.section, s.statut_extraction, s.rectangles
+                                s.section, s.statut_extraction, s.rectangles, r.id
                          FROM resultats r JOIN segments s ON s.id = r.segment_id
                          WHERE s.contrat_id = %s AND r.tache = 'extraction'
                          ORDER BY r.etiquette, s.debut""", (contrat_id,))
@@ -153,36 +190,48 @@ class Services:
             return [{"famille": f, "score": round(sc, 3), "certitude": _arrondi(certitude(f"F2 {f}", sc)),
                      "modele": m, "segment_id": sid, "page": p,
                      "debut": d, "fin": fi, "citation": t, "section": sec, "statut_extraction": st,
-                     "rectangles": rect} for f, sc, m, sid, p, d, fi, t, sec, st, rect in c.fetchall()]
+                     "rectangles": rect, "resultat_id": rid}
+                    for f, sc, m, sid, p, d, fi, t, sec, st, rect, rid in c.fetchall()]
 
     # --- F5 : questions -----------------------------------------------------------------------------
     def repondre(self, connexion: psycopg.Connection, contrat_id: int, question: str, mode: str) -> dict:
         """Réponse avec citations vérifiées (``rag``) ou segment cité (``extractif``), ou abstention."""
+        debut = time.perf_counter()
         if mode == "extractif":
-            rep = repondre(rechercher(connexion, self.encodeur, contrat_id, question, 10), SEUIL_EXTRACTIF)
+            trouves = rechercher(connexion, self.encodeur, contrat_id, question, 10)
+            rep = repondre(trouves, SEUIL_EXTRACTIF)
             if rep.abstention:
-                return {"abstention": True, "raison": "aucun passage assez proche de la question", "citations": []}
-            r = rep.citation
-            return {"abstention": False, "reponse": None, "citations": [
-                {"segment_id": r.segment_id, "page": r.page, "debut": r.debut, "fin": r.fin, "extrait": r.texte}]}
+                sortie = {"abstention": True, "raison": "aucun passage assez proche de la question", "citations": []}
+            else:
+                r = rep.citation
+                sortie = {"abstention": False, "reponse": None, "citations": [
+                    {"segment_id": r.segment_id, "page": r.page, "debut": r.debut, "fin": r.fin, "extrait": r.texte}]}
+            sortie["trace_id"] = self._tracer(connexion, contrat_id, "question_extractif", {"question": question},
+                                              _passages(trouves), sortie, debut)
+            return sortie
         # D-022 : vérification mot pour mot puis vérification NLI (le passage cité doit impliquer la réponse).
         # D-027 : « Question sur le contrat » = RAG sur le contrat seul (la meilleure configuration
         # mesurée) ; le corpus explicatif a son propre mode (``expliquer``).
         graphe = construire_graphe(lambda q: rechercher(connexion, self.encodeur, contrat_id, q, 5), discuter,
                                    creer_verificateur(*self.nli))
-        resultat = graphe.invoke({"question": question})["resultat"]
-        return {"abstention": resultat.abstention, "raison": resultat.raison, "reponse": resultat.reponse or None,
-                "citations": [asdict(c) for c in resultat.citations], "modele": config.LLM_MODELE,
-                "verification": f"citations mot pour mot + NLI (seuil {SEUIL_NLI_RAG})",
-                # D-022 : la réponse générée reste à vérifier par le lecteur (61 % de réponses non
-                # confirmées par l'annotation sur la validation).
-                "a_verifier": not resultat.abstention}
+        etat = graphe.invoke({"question": question})
+        resultat = etat["resultat"]
+        sortie = {"abstention": resultat.abstention, "raison": resultat.raison, "reponse": resultat.reponse or None,
+                  "citations": [asdict(c) for c in resultat.citations], "modele": config.LLM_MODELE,
+                  "verification": f"citations mot pour mot + NLI (seuil {SEUIL_NLI_RAG})",
+                  # D-022 : la réponse générée reste à vérifier par le lecteur (61 % de réponses non
+                  # confirmées par l'annotation sur la validation).
+                  "a_verifier": not resultat.abstention}
+        sortie["trace_id"] = self._tracer(connexion, contrat_id, "question_rag", {"question": question},
+                                          _passages(etat.get("passages", [])), sortie, debut)
+        return sortie
 
     # --- F3 : alertes (expérimental) ----------------------------------------------------------------
     def alertes(self, connexion: psycopg.Connection, contrat_id: int) -> list[dict]:
         """Points à vérifier entre clauses détectées (règle v1, D-018) : fonctionnalité expérimentale."""
         from cg.nli.modele import probas_paires
         from cg.nli.paires import INDICE, Paire
+        debut = time.perf_counter()
         clauses = self.clauses(connexion, contrat_id)
         paires = []
         for fa, fb in PAIRES_FAMILLES:
@@ -191,6 +240,7 @@ class Services:
                     paires.append((a, b))
         paires = paires[:MAX_PAIRES_ALERTES]
         if not paires:
+            self._tracer(connexion, contrat_id, "alertes", {"paires_evaluees": 0}, [], {"alertes": []}, debut)
             return []
         tokeniseur, modele, appareil = self.nli
         jeux = [Paire("", "f3", 0, a["citation"], b["citation"], 0) for a, b in paires] + \
@@ -200,19 +250,29 @@ class Services:
         for k, (a, b) in enumerate(paires):
             d = decider_alerte(a["citation"], b["citation"], float(max(p[k], p[len(paires) + k])))
             if d.alerte:
-                sortie.append({"raisons": list(d.raisons), "p_contradiction": round(d.p_contradiction, 3),
-                               "clause_a": {k2: a[k2] for k2 in ("famille", "page", "debut", "fin", "citation")},
-                               "clause_b": {k2: b[k2] for k2 in ("famille", "page", "debut", "fin", "citation")}})
+                champs = ("famille", "segment_id", "page", "debut", "fin", "citation")
+                sortie.append({"cle": f"{a['segment_id']}-{b['segment_id']}", "raisons": list(d.raisons),
+                               "p_contradiction": round(d.p_contradiction, 3),
+                               "clause_a": {k2: a[k2] for k2 in champs}, "clause_b": {k2: b[k2] for k2 in champs}})
+        self._tracer(connexion, contrat_id, "alertes", {"paires_evaluees": len(paires), "regle": "v1 (D-018)"},
+                     [{"segment_a": a["segment_id"], "segment_b": b["segment_id"]} for a, b in paires],
+                     {"alertes": [s["cle"] for s in sortie]}, debut)
         return sortie
 
     def expliquer(self, connexion: psycopg.Connection, question: str) -> dict:
         """Mode « Expliquer un terme » (D-027) : réponse tirée du corpus explicatif seul, avec attribution."""
+        debut = time.perf_counter()
         graphe = construire_graphe_explication(lambda q: rechercher_explicatif(connexion, self.encodeur, q, 3), discuter)
-        resultat = graphe.invoke({"question": question})["resultat"]
-        return {"abstention": resultat.abstention, "raison": resultat.raison, "reponse": resultat.reponse or None,
-                "explications": [asdict(e) for e in resultat.explications], "modele": config.LLM_MODELE,
-                "verification": "extraits vérifiés mot pour mot dans les documents explicatifs",
-                "mention": MENTION_EXPLICATION}
+        etat = graphe.invoke({"question": question})
+        resultat = etat["resultat"]
+        sortie = {"abstention": resultat.abstention, "raison": resultat.raison, "reponse": resultat.reponse or None,
+                  "explications": [asdict(e) for e in resultat.explications], "modele": config.LLM_MODELE,
+                  "verification": "extraits vérifiés mot pour mot dans les documents explicatifs",
+                  "mention": MENTION_EXPLICATION}
+        passages = [{"segment_explicatif": e.segment_id, "source": e.source, "page": e.page, "section": e.section,
+                     "debut": e.debut, "fin": e.fin, "score_rrf": round(e.score_rrf, 5)} for e in etat.get("explicatifs", [])]
+        sortie["trace_id"] = self._tracer(connexion, None, "explication", {"question": question}, passages, sortie, debut)
+        return sortie
 
     # --- F4 : NLI -----------------------------------------------------------------------------------
     def nli_hypothese(self, connexion: psycopg.Connection, contrat_id: int, hypothese: str) -> dict:
@@ -222,12 +282,227 @@ class Services:
         with connexion.cursor() as c:
             c.execute("SELECT id, page, debut, fin, texte FROM segments WHERE contrat_id = %s ORDER BY debut", (contrat_id,))
             segments = c.fetchall()
+        debut = time.perf_counter()
         tokeniseur, modele, appareil = self.nli
         probas = probas_paires(modele, tokeniseur, [Paire("", "h", i, hypothese, s[4], 0) for i, s in enumerate(segments)],
                                appareil, 128)
         d = decider(probas, *SEUILS_NLI)
-        return {"etiquette": d.etiquette, "score": round(d.score, 3),
-                "certitude": _arrondi(certitude("F4 NLI (document)", d.score)) if d.etiquette != "NotMentioned" else None,
-                "evidences": [
+        sortie = {"etiquette": d.etiquette, "score": round(d.score, 3),
+                  "certitude": _arrondi(certitude("F4 NLI (document)", d.score)) if d.etiquette != "NotMentioned" else None,
+                  "evidences": [
             {"segment_id": segments[i][0], "page": segments[i][1], "debut": segments[i][2], "fin": segments[i][3],
              "citation": segments[i][4]} for i in d.evidences]}
+        # Passages récupérés : les 5 phrases les plus probables pour chaque classe (pas tout le contrat).
+        meilleurs = sorted(set(np.argsort(-probas[:, 1])[:5]) | set(np.argsort(-probas[:, 2])[:5]))
+        passages = [{"segment_id": segments[i][0], "page": segments[i][1], "debut": segments[i][2], "fin": segments[i][3],
+                     "p_implique": round(float(probas[i, 1]), 4), "p_contredit": round(float(probas[i, 2]), 4)}
+                    for i in meilleurs]
+        sortie["trace_id"] = self._tracer(connexion, contrat_id, "nli", {"hypothese": hypothese}, passages, sortie, debut)
+        return sortie
+
+    # --- F7 : traçabilité ---------------------------------------------------------------------------
+    def _tracer(self, connexion: psycopg.Connection, contrat_id: int | None, type_: str, entree: dict,
+                passages: list[dict], resultat: dict, debut: float) -> int:
+        """Enregistre une exécution : entrée, versions figées (D-031), passages récupérés, résultat, durée.
+
+        Returns:
+            L'identifiant de l'exécution (renvoyé à l'utilisateur comme ``trace_id``).
+        """
+        with connexion.transaction(), connexion.cursor() as c:
+            c.execute("""INSERT INTO executions (contrat_id, type, entree, versions, passages, resultat, duree_s)
+                         VALUES (%s, %s, %s, %s, %s, %s, %s) RETURNING id""",
+                      (contrat_id, type_, json.dumps(entree, ensure_ascii=False), json.dumps(gel.description(), ensure_ascii=False),
+                       json.dumps(passages, ensure_ascii=False), json.dumps(resultat, ensure_ascii=False, default=str),
+                       round(time.perf_counter() - debut, 3)))
+            return int(c.fetchone()[0])
+
+    def executions(self, connexion: psycopg.Connection, contrat_id: int) -> list[dict]:
+        """Historique des exécutions d'un contrat (questions, hypothèses, alertes), de la plus récente à la plus ancienne."""
+        with connexion.cursor() as c:
+            c.execute("""SELECT id, type, entree, resultat, duree_s, cree_le FROM executions
+                         WHERE contrat_id = %s ORDER BY id DESC""", (contrat_id,))
+            return [{"id": i, "type": ty, "entree": e, "resultat": r, "duree_s": d, "cree_le": cr.isoformat()}
+                    for i, ty, e, r, d, cr in c.fetchall()]
+
+    def execution(self, connexion: psycopg.Connection, execution_id: int) -> dict | None:
+        """Trace complète d'une exécution (versions des modèles, paramètres, passages récupérés), ou ``None``."""
+        with connexion.cursor() as c:
+            c.execute("""SELECT id, contrat_id, type, entree, versions, passages, resultat, duree_s, cree_le
+                         FROM executions WHERE id = %s""", (execution_id,))
+            ligne = c.fetchone()
+        if ligne is None:
+            return None
+        cles = ("id", "contrat_id", "type", "entree", "versions", "passages", "resultat", "duree_s", "cree_le")
+        trace = dict(zip(cles, ligne))
+        trace["cree_le"] = trace["cree_le"].isoformat()
+        return trace
+
+    # --- F6 : revue humaine (« à vérifier ») --------------------------------------------------------
+    def definir_revue(self, connexion: psycopg.Connection, contrat_id: int, cible: str, cle: str, statut: str,
+                      note: str | None = None) -> dict:
+        """Enregistre (ou met à jour) le statut de revue d'une clause, d'une alerte ou d'une réponse."""
+        with connexion.transaction(), connexion.cursor() as c:
+            c.execute("""INSERT INTO revues (contrat_id, cible, cle, statut, note) VALUES (%s, %s, %s, %s, %s)
+                         ON CONFLICT (cible, cle) DO UPDATE SET statut = EXCLUDED.statut, note = EXCLUDED.note,
+                                                               maj_le = now()
+                         RETURNING maj_le""", (contrat_id, cible, cle, statut, note))
+            maj = c.fetchone()[0]
+        return {"cible": cible, "cle": cle, "statut": statut, "note": note, "maj_le": maj.isoformat()}
+
+    def revues(self, connexion: psycopg.Connection, contrat_id: int) -> dict[str, dict]:
+        """Statuts de revue d'un contrat : ``"cible:clé" -> {statut, note, maj_le}``."""
+        with connexion.cursor() as c:
+            c.execute("SELECT cible, cle, statut, note, maj_le FROM revues WHERE contrat_id = %s", (contrat_id,))
+            return {f"{ci}:{cl}": {"statut": s, "note": n, "maj_le": m.isoformat()} for ci, cl, s, n, m in c.fetchall()}
+
+    # --- F6 : page du PDF surlignée par famille -----------------------------------------------------
+    def image_page(self, connexion: psycopg.Connection, contrat_id: int, numero: int, familles: list[str],
+                   segment_id: int | None = None, zoom: float = 1.5) -> bytes | None:
+        """Image PNG d'une page du PDF, avec les clauses des familles demandées surlignées.
+
+        Args:
+            connexion: Connexion à la base.
+            contrat_id: Contrat.
+            numero: Numéro de page (à partir de 1).
+            familles: Familles à surligner (couleur par famille, ``COULEURS_FAMILLES``).
+            segment_id: Segment à encadrer en plus (par exemple une citation), s'il y en a un.
+            zoom: Agrandissement du rendu.
+
+        Returns:
+            Les octets PNG, ou ``None`` si le PDF ou la page n'existent pas.
+        """
+        with connexion.cursor() as c:
+            c.execute("SELECT chemin_pdf FROM contrats WHERE id = %s", (contrat_id,))
+            ligne = c.fetchone()
+            if not ligne or not ligne[0] or not (config.RACINE / ligne[0]).exists():
+                return None
+            c.execute("""SELECT r.etiquette, s.rectangles FROM resultats r JOIN segments s ON s.id = r.segment_id
+                         WHERE s.contrat_id = %s AND r.tache = 'extraction' AND r.etiquette = ANY(%s)""",
+                      (contrat_id, familles))
+            clauses = c.fetchall()
+            c.execute("SELECT rectangles FROM segments WHERE id = %s AND contrat_id = %s", (segment_id, contrat_id))
+            cite = c.fetchone()
+        with pymupdf.open(config.RACINE / ligne[0]) as document:
+            if not 1 <= numero <= len(document):
+                return None
+            page = document[numero - 1]
+            for famille, rectangles in clauses:
+                for r in rectangles or []:
+                    if r[0] == numero:
+                        annotation = page.add_rect_annot(pymupdf.Rect(r[1:]))
+                        annotation.set_colors(stroke=COULEURS_FAMILLES.get(famille), fill=COULEURS_FAMILLES.get(famille))
+                        annotation.set_opacity(0.25)
+                        annotation.update()
+            for r in (cite[0] if cite else None) or []:
+                if r[0] == numero:
+                    annotation = page.add_rect_annot(pymupdf.Rect(r[1:]))
+                    annotation.set_colors(stroke=(0.85, 0.1, 0.1))
+                    annotation.set_border(width=2)
+                    annotation.update()
+            return page.get_pixmap(matrix=pymupdf.Matrix(zoom, zoom), annots=True).tobytes("png")
+
+    # --- F6 : rapport JSON et PDF -------------------------------------------------------------------
+    def rapport(self, connexion: psycopg.Connection, contrat_id: int) -> dict:
+        """Rapport complet : clauses, alertes, questions posées, statuts de revue, versions figées, limites."""
+        from datetime import datetime, timezone
+        revues = self.revues(connexion, contrat_id)
+        clauses = self.clauses(connexion, contrat_id)
+        for c in clauses:
+            c["revue"] = revues.get(f"clause:{c['resultat_id']}", {}).get("statut")
+            c.pop("rectangles", None)
+        alertes = self.alertes(connexion, contrat_id)  # recalcul déterministe (modèles figés), tracé comme les autres
+        for a in alertes:
+            a["revue"] = revues.get(f"alerte:{a['cle']}", {}).get("statut")
+        questions = [e for e in self.executions(connexion, contrat_id) if e["type"] != "alertes"]
+        for q in questions:
+            q["revue"] = revues.get(f"reponse:{q['id']}", {}).get("statut")
+        return {"contrat": self.contrat(connexion, contrat_id), "genere_le": datetime.now(timezone.utc).isoformat(),
+                "avertissement": AVERTISSEMENT, "limites": list(LIMITES), "versions": gel.description(),
+                "clauses": clauses, "alertes": alertes, "questions": questions}
+
+    def rapport_pdf(self, connexion: psycopg.Connection, contrat_id: int) -> bytes:
+        """Le même rapport, mis en page en PDF (PyMuPDF), avec la provenance de chaque passage."""
+        from html import escape
+        r = self.rapport(connexion, contrat_id)
+        statut = {"a_verifier": "à vérifier", "verifie": "vérifié", "rejete": "rejeté", None: "non revu"}
+        morceaux = [f"<h1>ContractGuardian — rapport de lecture</h1><p><b>Contrat :</b> {escape(r['contrat']['titre'])}"
+                    f" ({r['contrat']['nb_pages']} pages)<br/><b>Généré le :</b> {escape(r['genere_le'][:19])} UTC"
+                    f"<br/><b>Modèles :</b> {escape(r['versions']['gel'])}</p>",
+                    f"<p><b>{escape(r['avertissement'])}</b></p><h2>Limites</h2><ul>"
+                    + "".join(f"<li>{escape(l)}</li>" for l in r["limites"]) + "</ul>",
+                    "<h2>Clauses détectées</h2>"]
+        for c in r["clauses"]:
+            morceaux.append(f"<p><b>{escape(c['famille'])}</b> — page {c['page']}, positions {c['debut']}–{c['fin']}"
+                            f"{' — section « ' + escape(c['section']) + ' »' if c.get('section') else ''} — score {c['score']}"
+                            f"{', certitude ' + str(c['certitude']) if c.get('certitude') is not None else ''}"
+                            f" — revue : {statut.get(c['revue'])}<br/><i>{escape(c['citation'][:600])}</i></p>")
+        morceaux.append("<h2>Points à vérifier entre clauses (expérimental)</h2>")
+        for a in r["alertes"] or []:
+            morceaux.append(f"<p><b>{escape(', '.join(a['raisons']))}</b> — revue : {statut.get(a['revue'])}<br/>"
+                            f"A (page {a['clause_a']['page']}) : <i>{escape(a['clause_a']['citation'][:400])}</i><br/>"
+                            f"B (page {a['clause_b']['page']}) : <i>{escape(a['clause_b']['citation'][:400])}</i></p>")
+        if not r["alertes"]:
+            morceaux.append("<p>Aucun point signalé.</p>")
+        morceaux.append("<h2>Questions posées</h2>")
+        for q in r["questions"]:
+            entree = q["entree"].get("question") or q["entree"].get("hypothese") or ""
+            res = q["resultat"]
+            reponse = "abstention" if res.get("abstention") else (res.get("reponse") or res.get("etiquette") or "passage cité")
+            pages = sorted({c.get("page") for c in res.get("citations", []) + res.get("evidences", []) if c.get("page")})
+            morceaux.append(f"<p><b>{escape(entree)}</b> ({escape(q['type'])}, trace n° {q['id']}) — revue : "
+                            f"{statut.get(q['revue'])}<br/>{escape(str(reponse))}"
+                            f"{' — pages citées : ' + ', '.join(map(str, pages)) if pages else ''}</p>")
+        html = "".join(morceaux)
+        tampon = io.BytesIO()
+        histoire = pymupdf.Story(html=html, user_css="body{font-family:sans-serif;font-size:9pt} h1{font-size:15pt} h2{font-size:12pt}")
+        ecrivain = pymupdf.DocumentWriter(tampon)
+        zone = pymupdf.paper_rect("a4") + (40, 40, -40, -40)
+        encore = True
+        while encore:
+            appareil = ecrivain.begin_page(pymupdf.paper_rect("a4"))
+            encore, _ = histoire.place(zone)
+            histoire.draw(appareil)
+            ecrivain.end_page()
+        ecrivain.close()
+        return tampon.getvalue()
+
+    # --- Comparaison de deux versions (CDC 360, préparée par précaution, D-021) ---------------------
+    def comparer_versions(self, connexion: psycopg.Connection, v1_id: int, v2_id: int) -> dict:
+        """Passages ajoutés, supprimés ou modifiés entre deux versions, avec les familles touchées.
+
+        Args:
+            connexion: Connexion à la base.
+            v1_id: Contrat « version 1 ».
+            v2_id: Contrat « version 2 ».
+
+        Returns:
+            Les changements (provenance dans chaque version), un résumé par famille et la trace.
+        """
+        from cg.comparison.versions import SegmentVersion, comparer
+        debut = time.perf_counter()
+
+        def segments(contrat_id: int) -> list[SegmentVersion]:
+            with connexion.cursor() as c:
+                c.execute("""SELECT s.id, s.page, s.debut, s.fin, s.texte,
+                                    COALESCE(array_agg(r.etiquette) FILTER (WHERE r.etiquette IS NOT NULL), '{}')
+                             FROM segments s LEFT JOIN resultats r ON r.segment_id = s.id AND r.tache = 'extraction'
+                             WHERE s.contrat_id = %s GROUP BY s.id ORDER BY s.debut""", (contrat_id,))
+                return [SegmentVersion(i, p, d, f, t, tuple(sorted(fam))) for i, p, d, f, t, fam in c.fetchall()]
+
+        changements = comparer(segments(v1_id), segments(v2_id))
+
+        def vers_dict(s):
+            return None if s is None else {"segment_id": s.segment_id, "page": s.page, "debut": s.debut, "fin": s.fin,
+                                           "citation": s.texte, "familles": list(s.familles)}
+        sortie = [{"type": ch.type, "familles": list(ch.familles), "similarite": ch.similarite,
+                   "mots_retires": ch.mots_retires, "mots_ajoutes": ch.mots_ajoutes,
+                   "v1": vers_dict(ch.v1), "v2": vers_dict(ch.v2)} for ch in changements]
+        resume: dict[str, dict[str, int]] = {}
+        for ch in sortie:
+            for f in ch["familles"] or ["hors des 4 familles"]:
+                resume.setdefault(f, {"ajouté": 0, "supprimé": 0, "modifié": 0})[ch["type"]] += 1
+        trace = self._tracer(connexion, v2_id, "comparaison", {"v1": v1_id, "v2": v2_id},
+                             [], {"changements": len(sortie), "resume": resume}, debut)
+        return {"v1": self.contrat(connexion, v1_id), "v2": self.contrat(connexion, v2_id), "resume": resume,
+                "changements": sortie, "trace_id": trace,
+                "note": "Changements de texte détectés automatiquement ; leur portée juridique n'est pas évaluée."}

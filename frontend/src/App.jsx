@@ -1,6 +1,8 @@
 // Interface de ContractGuardian (F6) : importer un contrat, lire ses clauses, poser des questions.
 // Chaque résultat affiche le passage cité avec sa page et ses positions (traçabilité, règle 1).
-import { useEffect, useState } from 'react'
+// Séance 4 (aucun modèle modifié, D-031) : PDF surligné par famille, revue « à vérifier », traces (F7),
+// export JSON et PDF, limites affichées.
+import { useCallback, useEffect, useState } from 'react'
 import './App.css'
 
 const API = '/api'
@@ -12,12 +14,85 @@ async function appeler(chemin, options = {}) {
   return donnees
 }
 
-function Citation({ page, debut, fin, texte }) {
+function Citation({ page, debut, fin, texte, onVoir }) {
   return (
     <blockquote className="citation">
-      <div className="provenance">Page {page} · positions {debut}–{fin}</div>
+      <div className="provenance">Page {page} · positions {debut}–{fin}
+        {onVoir && <button className="lien" onClick={onVoir}>voir dans le PDF</button>}</div>
       {texte}
     </blockquote>
+  )
+}
+
+const STATUTS = [['a_verifier', 'À vérifier'], ['verifie', 'Vérifié'], ['rejete', 'Rejeté']]
+
+// Revue humaine (F6) : le statut est enregistré en base et conservé (table revues).
+function Revue({ contratId, cible, cle, revues, onChange }) {
+  const actuel = revues?.[`${cible}:${cle}`]?.statut
+  async function choisir(statut) {
+    await appeler(`/contrats/${contratId}/revues`, {
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ cible, cle: String(cle), statut }),
+    })
+    onChange()
+  }
+  return (
+    <span className="revue">
+      {STATUTS.map(([s, nom]) => (
+        <button key={s} className={actuel === s ? `actif ${s}` : ''} onClick={() => choisir(s)}>{nom}</button>
+      ))}
+    </span>
+  )
+}
+
+function useRevues(contratId) {
+  const [revues, setRevues] = useState({})
+  const recharger = useCallback(() => appeler(`/contrats/${contratId}/revues`).then((d) => setRevues(d.revues)).catch(() => {}), [contratId])
+  useEffect(() => { recharger() }, [recharger])
+  return [revues, recharger]
+}
+
+// Trace (F7) : versions des modèles, paramètres, passages récupérés, durée.
+function Trace({ id }) {
+  const [trace, setTrace] = useState(null)
+  if (!id) return null
+  return (
+    <div className="trace">
+      <button className="lien" onClick={() => (trace ? setTrace(null) : appeler(`/executions/${id}`).then(setTrace))}>
+        {trace ? 'masquer la trace' : `trace n° ${id} (modèles, paramètres, passages)`}
+      </button>
+      {trace && <pre>{JSON.stringify({ type: trace.type, cree_le: trace.cree_le, duree_s: trace.duree_s,
+        versions: trace.versions, passages: trace.passages }, null, 2)}</pre>}
+    </div>
+  )
+}
+
+const rgb = (c) => (c ? `rgb(${c.map((x) => Math.round(x * 255)).join(',')})` : '#999')
+
+// F6 : navigation page par page dans le PDF, clauses surlignées par famille (rendu par l'API).
+function Document({ contratId, nbPages, cible, couleurs }) {
+  const [page, setPage] = useState(cible?.page || 1)
+  const [familles, setFamilles] = useState(Object.keys(couleurs || {}))
+  const [erreur, setErreur] = useState(false)
+  useEffect(() => { if (cible?.page) setPage(cible.page) }, [cible])
+  useEffect(() => { setErreur(false) }, [page, familles])
+  const basculer = (f) => setFamilles(familles.includes(f) ? familles.filter((x) => x !== f) : [...familles, f])
+  const url = `${API}/contrats/${contratId}/pages/${page}/image?familles=${encodeURIComponent(familles.join(','))}` +
+    (cible?.segment ? `&segment=${cible.segment}` : '')
+  return (
+    <div>
+      <div className="outils">
+        <button disabled={page <= 1} onClick={() => setPage(page - 1)}>◀</button>
+        <span>Page {page} / {nbPages}</span>
+        <button disabled={page >= nbPages} onClick={() => setPage(page + 1)}>▶</button>
+        {Object.entries(couleurs || {}).map(([f, c]) => (
+          <label key={f} className="legende"><input type="checkbox" checked={familles.includes(f)} onChange={() => basculer(f)} />
+            <span className="pastille" style={{ background: rgb(c) }} /> {f}</label>
+        ))}
+        {cible?.segment && <span className="legende"><span className="pastille cite" /> passage cité</span>}
+      </div>
+      {erreur ? <p className="erreur">PDF d’origine indisponible pour ce contrat (importé avant la séance 4 : le réimporter).</p>
+        : <img className="page-pdf" src={url} alt={`Page ${page}`} onError={() => setErreur(true)} />}
+    </div>
   )
 }
 
@@ -33,8 +108,9 @@ function Explication({ e }) {
   )
 }
 
-function Clauses({ contratId }) {
+function Clauses({ contratId, onVoir }) {
   const [clauses, setClauses] = useState(null)
+  const [revues, rechargerRevues] = useRevues(contratId)
   useEffect(() => { appeler(`/contrats/${contratId}/clauses`).then((d) => setClauses(d.clauses)) }, [contratId])
   if (!clauses) return <p>Chargement…</p>
   if (clauses.length === 0) return <p>Aucune clause détectée.</p>
@@ -44,15 +120,19 @@ function Clauses({ contratId }) {
       <h3>{f} ({clauses.filter((c) => c.famille === f).length})</h3>
       {clauses.filter((c) => c.famille === f).map((c) => (
         <div key={c.segment_id + f}>
-          <small>score {c.score} · modèle {c.modele}</small>
-          <Citation page={c.page} debut={c.debut} fin={c.fin} texte={c.citation} />
+          <small>score {c.score}{c.certitude != null && <> · certitude estimée {Math.round(c.certitude * 100)} %</>}
+            {' '}· modèle {c.modele}{c.section && <> · section « {c.section} »</>}
+            {c.statut_extraction && c.statut_extraction !== 'texte' && <> · page : {c.statut_extraction}</>}</small>
+          <Revue contratId={contratId} cible="clause" cle={c.resultat_id} revues={revues} onChange={rechargerRevues} />
+          <Citation page={c.page} debut={c.debut} fin={c.fin} texte={c.citation} onVoir={() => onVoir(c.page, c.segment_id)} />
         </div>
       ))}
     </section>
   ))
 }
 
-function Questions({ contratId }) {
+function Questions({ contratId, onVoir }) {
+  const [revues, rechargerRevues] = useRevues(contratId)
   const [question, setQuestion] = useState('')
   const [mode, setMode] = useState('extractif')  // D-022 : extractif par défaut
   const [reponse, setReponse] = useState(null)
@@ -88,14 +168,18 @@ function Questions({ contratId }) {
             {reponse.a_verifier && <p className="experimental">Réponse générée par un LLM local : à vérifier dans le texte cité.</p>}
             {reponse.mention && <p className="experimental">{reponse.mention}</p>}
             {reponse.reponse && <p><strong>Réponse :</strong> {reponse.reponse}</p>}
-            {reponse.citations.map((c, i) => <Citation key={i} page={c.page} debut={c.debut} fin={c.fin} texte={c.extrait} />)}
+            {(reponse.citations || []).map((c, i) => <Citation key={i} page={c.page} debut={c.debut} fin={c.fin} texte={c.extrait}
+              onVoir={() => onVoir(c.page, c.segment_id)} />)}
             {(reponse.explications || []).map((e, i) => <Explication key={`e${i}`} e={e} />)}
+            {reponse.trace_id && mode !== 'explication' && <Revue contratId={contratId} cible="reponse" cle={reponse.trace_id} revues={revues} onChange={rechargerRevues} />}
           </div>)}
+      {reponse && !reponse.erreur && <Trace id={reponse.trace_id} />}
     </div>
   )
 }
 
-function Alertes({ contratId }) {
+function Alertes({ contratId, onVoir }) {
+  const [revues, rechargerRevues] = useRevues(contratId)
   const [donnees, setDonnees] = useState(null)
   useEffect(() => { appeler(`/contrats/${contratId}/alertes`).then(setDonnees).catch((e) => setDonnees({ erreur: e.message })) }, [contratId])
   if (!donnees) return <p>Analyse des paires de clauses…</p>
@@ -107,8 +191,11 @@ function Alertes({ contratId }) {
       {donnees.alertes.map((a, i) => (
         <section key={i} className="alerte">
           <h4>Point à vérifier ({a.raisons.join(', ')})</h4>
-          <Citation page={a.clause_a.page} debut={a.clause_a.debut} fin={a.clause_a.fin} texte={a.clause_a.citation} />
-          <Citation page={a.clause_b.page} debut={a.clause_b.debut} fin={a.clause_b.fin} texte={a.clause_b.citation} />
+          <Revue contratId={contratId} cible="alerte" cle={a.cle} revues={revues} onChange={rechargerRevues} />
+          <Citation page={a.clause_a.page} debut={a.clause_a.debut} fin={a.clause_a.fin} texte={a.clause_a.citation}
+            onVoir={() => onVoir(a.clause_a.page, a.clause_a.segment_id)} />
+          <Citation page={a.clause_b.page} debut={a.clause_b.debut} fin={a.clause_b.fin} texte={a.clause_b.citation}
+            onVoir={() => onVoir(a.clause_b.page, a.clause_b.segment_id)} />
         </section>
       ))}
     </div>
@@ -133,12 +220,73 @@ function Nli({ contratId }) {
       {resultat?.erreur && <p className="erreur">{resultat.erreur}</p>}
       {resultat && !resultat.erreur && (
         <div>
-          <p><strong>{resultat.etiquette}</strong> (score {resultat.score}) — <small>{resultat.note}</small></p>
+          <p><strong>{resultat.etiquette}</strong> (score {resultat.score}
+            {resultat.certitude != null && <>, certitude estimée {Math.round(resultat.certitude * 100)} %</>}) — <small>{resultat.note}</small></p>
           {resultat.evidences.map((e) => <Citation key={e.segment_id} page={e.page} debut={e.debut} fin={e.fin} texte={e.citation} />)}
+          <Trace id={resultat.trace_id} />
         </div>
       )}
     </div>
   )
+}
+
+// Comparaison V1 / V2 (CDC 360, préparée par précaution) : le contrat choisi est la version 2.
+function Comparer({ contratId, contrats, onVoir }) {
+  const autres = contrats.filter((c) => c.id !== contratId)
+  const [v1, setV1] = useState(autres[0]?.id || '')
+  const [resultat, setResultat] = useState(null)
+  const [famille, setFamille] = useState('')
+  async function lancer() {
+    setResultat({ attente: true })
+    setResultat(await appeler(`/comparaisons?v1=${v1}&v2=${contratId}`).catch((e) => ({ erreur: e.message })))
+  }
+  if (autres.length === 0) return <p>Importez une autre version du contrat pour la comparer.</p>
+  const liste = (resultat?.changements || []).filter((c) => !famille || c.familles.includes(famille))
+  return (
+    <div>
+      <div className="outils">
+        Version 1 : <select value={v1} onChange={(e) => setV1(e.target.value)}>
+          {autres.map((c) => <option key={c.id} value={c.id}>{c.titre}</option>)}</select>
+        → version 2 : <strong>{contrats.find((c) => c.id === contratId)?.titre}</strong>
+        <button onClick={lancer}>Comparer</button>
+      </div>
+      {resultat?.attente && <p>Comparaison…</p>}
+      {resultat?.erreur && <p className="erreur">{resultat.erreur}</p>}
+      {resultat?.changements && (
+        <>
+          <p className="experimental">{resultat.note}</p>
+          <table className="resume"><thead><tr><th>Famille</th><th>Ajoutés</th><th>Supprimés</th><th>Modifiés</th></tr></thead>
+            <tbody>{Object.entries(resultat.resume).map(([f, n]) => (
+              <tr key={f} className={famille === f ? 'choisi' : ''} onClick={() => setFamille(famille === f ? '' : f)}>
+                <td>{f}</td><td>{n['ajouté']}</td><td>{n['supprimé']}</td><td>{n['modifié']}</td></tr>))}</tbody></table>
+          {liste.map((c, i) => (
+            <section key={i} className="alerte">
+              <h4>{c.type}{c.familles.length ? ` · ${c.familles.join(', ')}` : ''}{c.similarite != null ? ` · similarité ${c.similarite}` : ''}</h4>
+              {c.type === 'modifié' && <small>Retiré : {c.mots_retires.join(' ') || '—'} · Ajouté : {c.mots_ajoutes.join(' ') || '—'}</small>}
+              {c.v1 && <><div className="provenance">Version 1</div><Citation page={c.v1.page} debut={c.v1.debut} fin={c.v1.fin} texte={c.v1.citation} /></>}
+              {c.v2 && <><div className="provenance">Version 2</div><Citation page={c.v2.page} debut={c.v2.debut} fin={c.v2.fin} texte={c.v2.citation}
+                onVoir={() => onVoir(c.v2.page, c.v2.segment_id)} /></>}
+            </section>))}
+          <Trace id={resultat.trace_id} />
+        </>)}
+    </div>
+  )
+}
+
+// F7 : historique des questions, hypothèses et alertes du contrat, chacune avec sa trace.
+function Historique({ contratId }) {
+  const [executions, setExecutions] = useState(null)
+  useEffect(() => { appeler(`/contrats/${contratId}/executions`).then((d) => setExecutions(d.executions)) }, [contratId])
+  if (!executions) return <p>Chargement…</p>
+  if (executions.length === 0) return <p>Aucune question posée pour ce contrat.</p>
+  return executions.map((e) => (
+    <section key={e.id} className="execution">
+      <strong>{e.entree.question || e.entree.hypothese || `alertes (${e.entree.paires_evaluees} paires)`}</strong>
+      <small> · {e.type} · {e.cree_le.slice(0, 19).replace('T', ' ')} · {e.duree_s} s</small>
+      <div>{e.resultat.abstention ? 'abstention' : (e.resultat.reponse || e.resultat.etiquette || (e.resultat.alertes ? `${e.resultat.alertes.length} alerte(s)` : 'passage cité'))}</div>
+      <Trace id={e.id} />
+    </section>
+  ))
 }
 
 export default function App() {
@@ -147,6 +295,11 @@ export default function App() {
   const [onglet, setOnglet] = useState('clauses')
   const [message, setMessage] = useState('')
   const [avertissement, setAvertissement] = useState('')
+  const [sante, setSante] = useState(null)
+  const [cible, setCible] = useState(null)
+  useEffect(() => { appeler('/sante').then(setSante).catch(() => {}) }, [])
+  const contrat = contrats.find((c) => c.id === choisi)
+  const voir = (page, segment) => { setCible({ page, segment, n: Date.now() }); setOnglet('document') }
 
   const recharger = () => appeler('/contrats').then((d) => { setContrats(d.contrats); setAvertissement(d.avertissement) })
     .catch((e) => setMessage(`API indisponible : ${e.message}`))
@@ -171,6 +324,10 @@ export default function App() {
       <header>
         <h1>ContractGuardian</h1>
         <p className="avertissement">{avertissement || 'Aide à la lecture : pas un avis juridique.'}</p>
+        {sante?.limites && (
+          <details className="limites"><summary>Périmètre et limites de l’outil</summary>
+            <ul>{sante.limites.map((l) => <li key={l}>{l}</li>)}</ul>
+            <small>Modèles figés : {sante.gel}</small></details>)}
       </header>
       <div className="corps">
         <aside>
@@ -178,7 +335,7 @@ export default function App() {
           {message && <p className="message">{message}</p>}
           <ul>
             {contrats.map((c) => (
-              <li key={c.id} className={c.id === choisi ? 'choisi' : ''} onClick={() => setChoisi(c.id)}>
+              <li key={c.id} className={c.id === choisi ? 'choisi' : ''} onClick={() => { setChoisi(c.id); setCible(null) }}>
                 {c.titre} <small>({c.nb_pages} p.)</small>
               </li>
             ))}
@@ -188,14 +345,19 @@ export default function App() {
           {!choisi ? <p>Choisissez ou importez un contrat.</p> : (
             <>
               <nav>
-                {[['clauses', 'Clauses'], ['questions', 'Questions'], ['alertes', 'Alertes (expérimental)'], ['nli', 'Hypothèse (NLI)']].map(([cle, nom]) => (
+                {[['clauses', 'Clauses'], ['document', 'Document'], ['questions', 'Questions'], ['alertes', 'Alertes (expérimental)'],
+                  ['nli', 'Hypothèse (NLI)'], ['comparer', 'Comparer V1/V2'], ['historique', 'Historique']].map(([cle, nom]) => (
                   <button key={cle} className={onglet === cle ? 'actif' : ''} onClick={() => setOnglet(cle)}>{nom}</button>
                 ))}
+                <span className="export">Exporter : <a href={`${API}/contrats/${choisi}/rapport.pdf`}>PDF</a> · <a href={`${API}/contrats/${choisi}/rapport.json`}>JSON</a></span>
               </nav>
-              {onglet === 'clauses' && <Clauses contratId={choisi} />}
-              {onglet === 'questions' && <Questions contratId={choisi} />}
-              {onglet === 'alertes' && <Alertes contratId={choisi} />}
+              {onglet === 'clauses' && <Clauses contratId={choisi} onVoir={voir} />}
+              {onglet === 'document' && <Document key={choisi} contratId={choisi} nbPages={contrat?.nb_pages || 1} cible={cible} couleurs={sante?.couleurs_familles} />}
+              {onglet === 'questions' && <Questions contratId={choisi} onVoir={voir} />}
+              {onglet === 'alertes' && <Alertes contratId={choisi} onVoir={voir} />}
               {onglet === 'nli' && <Nli contratId={choisi} />}
+              {onglet === 'historique' && <Historique contratId={choisi} />}
+              {onglet === 'comparer' && <Comparer key={choisi} contratId={choisi} contrats={contrats} onVoir={voir} />}
             </>
           )}
         </main>

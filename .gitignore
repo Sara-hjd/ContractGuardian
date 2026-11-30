@@ -77,3 +77,7 @@ node_modules/
 
 # Interface compilée (régénérée par « npm run build »).
 frontend/dist/
+
+# PDF importés par l application (D-031, séance 4) : jamais commités.
+data/imports/*
+!data/imports/.gitkeep
