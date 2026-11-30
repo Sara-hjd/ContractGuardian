@@ -1644,6 +1644,13 @@ annotations humaines F3 et F5 (séance 6).
 - Commit des scripts d'évaluation finale : **`dd39cbf`**
 - **Décision d'ouverture : Sara Hajdaoui (Sara-hjd), le 2026-11-30**
 
+### Exécution unique (2026-11-30)
+- Signature commitée à 03:29:53 UTC (`008723f`), PR #21 fusionnée (`35bf76b`), puis **une seule exécution** :
+  `PYTHONPATH=src caffeinate -i .venv/bin/python -u evaluation/evaluation_finale.py --jeu test --ouvrir-test`,
+  de 03:30 à 03:52 UTC, **sans incident technique ni relance**.
+- Résultats publiés tels quels : `docs/analyses/test_final.md` ; lecture : `docs/analyses/test_final_lecture.md`.
+- **Le test est désormais consommé** : aucun réglage ne suivra.
+
 ---
 
 ## D-034 — Corpus personnel de contrats publics hors CUAD (démonstration et recette)

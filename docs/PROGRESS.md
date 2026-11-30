@@ -73,6 +73,31 @@ Un bilan hebdomadaire est rédigé pour l'encadrant.
 
 ## Séances
 
+## 2026-11-30 — Séance 5, seconde partie : recette et **évaluation finale unique sur le test**
+
+### Fait
+- **Recette** (corpus personnel) : critère n° 1 atteint (contrat QT Imaging : 4 familles, 3 surlignées sur une page) ;
+  comparaison V1/V2 : vrai changement de durée (2025 → 2026) repéré, avec beaucoup de bruit.
+- **D-033 signée** par Sara (commit `008723f`, 03:29 UTC), puis **une seule exécution** du test (03:30 → 03:52),
+  sans incident. Résultats publiés tels quels (`docs/analyses/test_final.md`).
+- **Résultats** : F2 rappel par annotation 0,794 (validation 0,809), précision en baisse (0,34 à 0,44) ;
+  confidentialité F1 0,839 ; F4 macro-F1 0,716 ; recherche rappel@5 0,618 ; RAG 0,607 (validation 0,560).
+
+### Avancement
+- F1, F6, F7 : faits. **F2, F4, F5 : évalués sur le test.** F3 : annotation humaine à faire (séance 6).
+- **Étape du planning** : séance 5 terminée ; prochaine : séance 6 (annotations F3, fidélité, 25 questions).
+
+### Ce que j'ai compris
+- **Pourquoi la précision baisse sur le test** : sur la validation, on a choisi le seuil le plus bas qui donnait
+  juste 50 % de précision ; ce choix « colle » un peu à la validation. Le test, jamais vu, donne la vraie valeur
+  (34 à 44 %). Ce n'est pas un échec : c'est exactement pour cela qu'on garde un test fermé.
+- **Lire un intervalle de confiance** : si les intervalles de la validation et du test se recouvrent (RAG 0,503–0,624
+  contre 0,545–0,673), l'écart peut venir du hasard ; on ne conclut pas que le système « s'est amélioré ».
+- **Une seule exécution** : même si un chiffre déçoit, on ne relance pas et on ne change rien ; sinon le test
+  deviendrait une seconde validation et ne prouverait plus rien.
+
+---
+
 ## 2026-11-30 — Séance 5 (mode sans limite), première partie : gel déclaré, corpus personnel, scripts du test
 
 - **Qui** : Claude (mode « Claude exécute tout »), décisions de Sara (D-031 déclaré, D-032, D-033, D-034)

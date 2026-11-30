@@ -2170,3 +2170,16 @@ rien télécharger** avant la validation de Sara ; (2) rédiger la décision éc
   page précédente) ; n° 1 : 4 familles mais surlignage peu lisible et une erreur en résiliation ; V1/V2 : vrai
   changement de durée (2025 → 2026) repéré, mais 163 changements dont beaucoup de bruit.
 - **Fichier** : `docs/analyses/recette_corpus_personnel.md` (références seulement).
+
+### V3 — Signature de D-033 et exécution unique du test
+- Signature vérifiée (`git diff` : seule la ligne de signature ; verrou : « Sara Hajdaoui (Sara-hjd), le
+  2026-11-30 »). `git commit -m "docs(decisions): signature de D-033 par Sara"` → `008723f` (03:29:53 UTC) ;
+  `git push` ; `gh pr merge 21 --merge --delete-branch` (premier essai refusé par GitHub, « Base branch was
+  modified », juste après le push ; second essai réussi) → `35bf76b`.
+- **Commande (une seule fois)** : `PYTHONPATH=src nohup caffeinate -i .venv/bin/python -u evaluation/evaluation_finale.py --jeu test --ouvrir-test > data/processed/evaluation_finale_test.log 2>&1 &`
+  → 03:30 → 03:52 UTC, **sans défaut technique ni relance** ; 102 contrats de test importés et indexés (aucun
+  apprentissage).
+- **Fichiers** : `docs/analyses/test_final.md` (brut, tel quel), `docs/analyses/test_final_lecture.md` (lecture ;
+  un intervalle de confiance d'abord mal recopié, corrigé d'après le JSON avant publication) ; `docs/decisions.md`
+  (D-033 : exécution) ; `README.md` (tableau des résultats ; la modification « Encadrant » de Sara reste **hors
+  commit**, en attente de son choix) ; `docs/PROGRESS.md` ; `docs/FICHE_ENCADRANT.md` ; `CLAUDE.md`.
