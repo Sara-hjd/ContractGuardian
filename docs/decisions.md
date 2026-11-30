@@ -1516,12 +1516,11 @@ Après la déclaration : **plus aucune modification de modèle ou de seuil**.
 
 ### Déclaration du gel (Sara, 2026-11-30)
 - **Relecture** (condition 2) : **relecture faite par ILyas394 en présentiel, sur le poste de Sara, le
-  [date à préciser par Sara]** ; avis GitHub éventuel en complément. *(La date n'a pas été donnée dans
-  la demande de Sara ; elle sera complétée sur son indication, sans autre modification de cette décision.)*
+  2026-11-26** ; avis GitHub éventuel en complément. *(Date communiquée par Sara le 2026-11-30.)*
 - **Dépendances** (condition 1) : figées (voir ci-dessus).
 - **Modèles au moment de la déclaration** : les 5 fichiers sont **conformes** aux empreintes du tableau
   (`cg.gel.verifier_modeles()`). Le registre `src/cg/gel.py` reprend le tableau ; il contient en plus le
-  paramètre de la comparaison V1/V2 (0,6, D-032), figé lui aussi.
+  paramètre de la comparaison V1/V2 (0,6, D-032), figé lui aussi (**ajout accepté par Sara, 2026-11-30**).
 - **À partir de cette déclaration : aucun modèle ni aucun seuil ne peut plus changer.** Les remarques de
   relecture ultérieures ne peuvent modifier que la documentation ou l'application (sans effet sur les
   sorties des modèles). Prochaine étape : décision écrite d'ouverture du test, signée par Sara (D-033).
@@ -1571,7 +1570,7 @@ La séance 4 complète l'application (F6, F7) et la documentation, **sans change
 ## D-033 — Décision écrite d'ouverture des jeux de test (évaluation finale unique)
 
 - **Date de rédaction** : 2026-11-30
-- **Statut** : **Proposée — à valider puis signer par Sara.** Tant qu'elle n'est pas signée ci-dessous,
+- **Statut** : **Texte validé (Sara, 2026-11-30) — en attente de signature.** Tant qu'elle n'est pas signée ci-dessous,
   **aucun jeu de test n'est ouvert** (garde-fous `ouvrir_test=True` dans `charger_segments` et
   `charger_contractnli`).
 
@@ -1636,7 +1635,7 @@ annotations humaines F3 et F5 (séance 6).
 ## D-034 — Corpus personnel de contrats publics hors CUAD (démonstration et recette)
 
 - **Date** : 2026-11-30
-- **Statut** : **Proposée — liste à valider par Sara avant tout téléchargement**
+- **Statut** : **Acceptée (Sara, 2026-11-30)** : liste des 10 contrats validée
 
 ### Rôle et règles
 Contrats **jamais vus** par les modèles, pour la démonstration et le critère de recette 1 (« ≥ 3
@@ -1678,4 +1677,14 @@ commerciaux »).
    rien inventer (bon test de prudence).
 
 ### Décision
-*À compléter par Sara.*
+**Liste des 10 contrats validée** (Sara, 2026-11-30), avec ces précisions :
+- **n° 2** (SomaLogic / Agilent) : contrat **signé en 2019**, **déposé sur EDGAR en 2022** ; retenu car absent
+  de CUAD et déposé après 2020.
+- **n° 4** (QT Imaging / NXC, V1) : contenu à **vérifier après téléchargement** ; s'il ne convient pas,
+  un remplaçant est proposé.
+- **Téléchargement : option (b)** — téléchargement par script, avec une adresse de contact fournie par Sara dans
+  l'en-tête des requêtes (politique de la SEC) ; l'adresse est rangée **uniquement** dans `.env`
+  (variable `EDGAR_CONTACT`), jamais dans le code, les commits, le journal, la provenance ni les PR ;
+  une requête toutes les quelques secondes.
+- PDF **générés localement à partir du HTML d'EDGAR** ; provenance dans `docs/data_provenance.md`.
+- **Ce corpus ne sert jamais à régler quoi que ce soit.**
