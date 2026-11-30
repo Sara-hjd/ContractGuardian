@@ -1911,3 +1911,28 @@ mesure sur les 200 questions de validation. Chaque choix = décision « Proposé
   `docs/decisions.md` (D-026 résultats, D-027 proposée).
 - **Commandes Git** : `git add` ; `git commit` ; `git push -u origin exp/seance2-bm25-abstention` ;
   `gh pr create` (Ilyas mentionné pour la relecture). **La PR reste ouverte** pour la relecture d'Ilyas.
+
+---
+
+## 2026-11-30 — Décision D-027, fusion de la PR #18, puis séance 3
+
+### R1 — Fusion de la PR #18 (demande de Sara)
+- **Commande** : `gh pr merge 18 --merge --delete-branch` ; `git pull` → `main` à `ac832d4`.
+  Ilyas relira a posteriori, **avant le gel des modèles**.
+
+### R2 — D-027 acceptée (option a) et mise en œuvre
+- **Branche** : `git switch -c feat/seance3-d027-segments`.
+- **Fichiers** : `src/cg/recherche/graphe.py` (`construire_graphe_explication`, `MENTION_EXPLICATION`) ;
+  `src/cg/api/services.py` (mode contrat sans bloc explicatif ; `expliquer`) ; `src/cg/api/app.py`
+  (`POST /explications`) ; `frontend/src/App.jsx` (choix « Expliquer un terme », mention affichée) ;
+  `src/cg/annotation/positions.py` (`--source`) ; `data/annotations/f5_questions/MODELE_questions.csv`
+  (colonne `mode`) ; `docs/annotation/GUIDE_F5_QUESTIONS.md` (v2 : 20 questions sur contrat + 5 de
+  définition) ; tests (`test_graphe_explication`, `test_expliquer_un_terme`, colonnes des annotations).
+- `pytest` → 62 passed ; `npm run build` → OK.
+- **Essai réel par l'API** : explications justes et attribuées ; abstention sur un terme absent.
+- **Incident (à signaler à Sara)** : un serveur de l'API était **déjà lancé** sur le port 8000 (ancienne
+  version du code, probablement lancé par Sara) ; mes premières requêtes sont allées vers lui, et la
+  commande d'arrêt `pkill -f "uvicorn cg.api.app:app"` l'a **arrêté aussi**. Correction : API relancée
+  à jour sur le port 8000 (`PYTHONPATH=src nohup .venv/bin/python -m uvicorn cg.api.app:app --port 8000 &`),
+  laissée en marche. Leçon : vérifier le port avec `lsof -iTCP:8000` avant de lancer ou d'arrêter un serveur.
+  Les autres processus (serveur d'interface `npm run dev`, projet TP5 sur le port 5000) n'ont pas été touchés.

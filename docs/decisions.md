@@ -1284,7 +1284,7 @@ un autre LLM demanderait un nouveau téléchargement et ne serait pas validé).
 ## D-027 — Place du corpus explicatif dans l'application (F5)
 
 - **Date** : 2026-11-27
-- **Statut** : **Proposée** (en attente de la décision de Sara)
+- **Statut** : **Acceptée (Sara, 2026-11-30)** : option (a)
 
 ### Contexte
 D-023 a ajouté le corpus explicatif au RAG (bloc séparé). Mesure sur les 200 questions de validation
@@ -1307,5 +1307,21 @@ rapide, et le corpus garde une place claire. Le mode « Expliquer un terme » se
 **questions de définition** ajoutées aux 25 questions annotées par Sara et Ilyas (par exemple 5 sur 25).
 En attendant la décision, l'API garde l'état actuel (option b).
 
-### Décision
-*À compléter par Sara.*
+### Décision (Sara, 2026-11-30)
+**Option (a) acceptée** : deux modes séparés.
+- **« Question sur le contrat »** : RAG sur le contrat seul (hybride BM25, NLI 0,85).
+- **« Expliquer un terme »** : corpus explicatif seul, avec l'attribution de chaque source et la mention
+  « **Information générale, pas une lecture du contrat.** ».
+- **Évaluation** : **5 questions de définition** parmi les 25 questions F5 (au moins 4 avec réponse dans
+  le corpus, 1 sans) ; guide des questions mis à jour (version 2).
+
+### Mise en œuvre (2026-11-30)
+- `construire_graphe_explication` (`src/cg/recherche/graphe.py`) : chercher (corpus explicatif seul, 3
+  passages) → générer → vérifier chaque extrait mot pour mot (sinon abstention) ; route `POST /explications` ;
+  la question sur le contrat n'utilise plus le bloc explicatif. Interface : choix « Expliquer un terme ».
+- Ce mode n'applique **pas** la vérification NLI (le modèle de F4 est entraîné sur des contrats, pas sur
+  des définitions) : seulement la vérification mot pour mot. À revoir après l'évaluation sur les 5 questions.
+- Essai réel : « What is a liability cap? » → guide MSC p. 117 (OGL) ; « force majeure » → Wikipédia
+  (CC BY-SA) ; « poison pill » (absent du corpus) → abstention.
+- Guide `docs/annotation/GUIDE_F5_QUESTIONS.md` v2 ; colonne `mode` ; `cg.annotation.positions --source`.
+

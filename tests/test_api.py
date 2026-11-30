@@ -24,6 +24,10 @@ class FauxServices:
     def repondre(self, c, contrat_id, question, mode):
         return {"abstention": True, "raison": "le LLM s'abstient", "citations": []}
 
+    def expliquer(self, c, question):
+        return {"abstention": False, "reponse": "A pre-agreed amount.", "mention": "Information générale, pas une lecture du contrat.",
+                "explications": [{"source": "Liquidated damages", "licence": "CC BY-SA 4.0", "attribution": "Wikipedia contributors…"}]}
+
 
 @pytest.fixture
 def client():
@@ -56,3 +60,10 @@ def test_question_validee_et_abstention(client) -> None:
     assert client.post("/contrats/1/questions", json={"question": "Term?", "mode": "devine"}).status_code == 422
     r = client.post("/contrats/1/questions", json={"question": "What is the governing law?"}).json()
     assert r["abstention"] is True and r["citations"] == []
+
+
+def test_expliquer_un_terme(client) -> None:
+    """D-027 : la route /explications renvoie la mention « information générale » et l'attribution."""
+    r = client.post("/explications", json={"question": "What are liquidated damages?"}).json()
+    assert r["mention"].startswith("Information générale") and r["explications"][0]["licence"] == "CC BY-SA 4.0"
+    assert "avertissement" in r

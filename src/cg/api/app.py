@@ -97,6 +97,12 @@ def questions(contrat_id: int, q: Question, s: Services = Depends(services),
     return {**s.repondre(c, contrat_id, q.question, q.mode), "avertissement": AVERTISSEMENT}
 
 
+@app.post("/explications")
+def explications(q: Question, s: Services = Depends(services), c: psycopg.Connection = Depends(connexion)) -> dict:
+    """Mode « Expliquer un terme » (D-027) : corpus explicatif seul, avec attribution ; information générale."""
+    return {**s.expliquer(c, q.question), "avertissement": AVERTISSEMENT}
+
+
 @app.get("/contrats/{contrat_id}/alertes")
 def alertes(contrat_id: int, s: Services = Depends(services), c: psycopg.Connection = Depends(connexion)) -> dict:
     """Points à vérifier entre clauses (F3) — **expérimental** (D-018)."""
