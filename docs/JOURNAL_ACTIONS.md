@@ -2043,3 +2043,26 @@ dictionnaire des variables, MLflow complet, démonstration dans le README, compa
 - API redémarrée deux fois : à chaque fois, **seul** le processus lancé par Claude (vérifié avec
   `lsof -iTCP:8000` et `ps`) a été arrêté.
 - `pytest` → 70 passed ; `npm run lint` → aucune erreur ; `npm run build` → OK.
+
+### T4 — Dictionnaire des données
+- **Fichier** : `docs/DICTIONNAIRE_DONNEES.md` (nouveau) : toutes les tables et colonnes (lues dans la base
+  avec `information_schema`), les fichiers commités (références seulement), les fichiers locaux, les
+  variables de configuration.
+
+### T5 — MLflow complet
+- **Fichiers** : `evaluation/critere_selection_f2_equitable.py` et `evaluation/seuil_confidentialite.py`
+  (enregistrement MLflow ajouté) ; `evaluation/completer_mlflow.py` (nouveau : prédictions F3 v1, gel).
+- **Commandes** : `PYTHONPATH=src .venv/bin/python -u evaluation/completer_mlflow.py` ;
+  `… evaluation/seuil_confidentialite.py` ; `… evaluation/critere_selection_f2_equitable.py`.
+- **Résultats** : F3 : 41 alertes sur 47 paires (comme dans D-018) ; gel : 5 modèles conformes ;
+  confidentialité : critère « à la lettre » 0,07 (exception 0,95 de D-019, inchangée) ; F2 : seuils
+  **identiques** à D-012 (0,27 ; 0,54 ; 0,34) → les calculs sont reproductibles.
+- Noms de paramètres MLflow nettoyés (sans accents, refusés par MLflow).
+
+### T6 — README : installation exacte et démonstration ; décisions
+- **Fichiers** : `README.md` (installation avec `requirements-lock.txt` et `npm ci` ; section
+  « Démonstration (≈ 10 minutes) » : lancement, contrôle, scénario en 12 étapes, limites ; statuts F1, F2,
+  F4, F6, F7) ; `docs/decisions.md` (D-032 proposée ; note de mise en œuvre dans D-021).
+- **Gel** : relecture d'Ilyas **pas encore faite** (aucun avis sur les PR #15 à #19, vérifié avec
+  `gh pr view`) ; date limite proposée (2026-12-03 23:59) **en attente de l'accord de Sara** → le gel
+  n'est **pas encore déclaré**.
