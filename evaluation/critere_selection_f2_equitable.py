@@ -104,6 +104,20 @@ def main() -> None:
     print("\nMoyenne (macro) du rappel par annotation :")
     print(tableau.groupby("modèle")["rappel par annotation"].mean().round(3).to_string())
 
+    # MLflow (séance 4) : le critère de choix de F2 est enregistré comme les autres évaluations.
+    import mlflow
+    mlflow.set_tracking_uri(f"sqlite:///{RACINE / 'mlflow.db'}")
+    mlflow.set_experiment("F2-extraction")
+    with mlflow.start_run(run_name="critere-D012-validation-tfidf-transformer"):
+        mlflow.log_params({"critere": "rappel par annotation, précision par segment >= 0,50 (D-012)",
+                           "evaluation": "validation CUAD (61 contrats)"})
+        for l in lignes:
+            if l.get("seuil") is None:
+                continue
+            cle = (l["modèle"].split(" ")[0] + "_" + l["famille"]).encode("ascii", "ignore").decode().replace("-", "")
+            mlflow.log_metrics({f"{cle}_seuil": l["seuil"], f"{cle}_rappel_annotation": l["rappel par annotation"],
+                                f"{cle}_precision": l["précision"]})
+
 
 if __name__ == "__main__":
     main()

@@ -14,13 +14,13 @@ Projet de fin d'année (PFA), EMSI.
 
 | ID | Fonctionnalité | Description | Statut |
 |---|---|---|---|
-| F1 | Ingestion PDF et provenance | Lire un contrat PDF et le découper en segments, chacun avec sa page et ses positions. | En cours (extraction PDF PyMuPDF par blocs avec pages, alignement D-007, base PostgreSQL + pgvector dans Docker) |
-| F2 | Extraction de clauses | Repérer les clauses (durée, résiliation, responsabilité, confidentialité) : d'abord une baseline classique, puis un modèle Transformer. | En cours (baselines mots-clés et TF-IDF sur la validation ; segments PDF ; confidentialité via ContractNLI) |
+| F1 | Ingestion PDF et provenance | Lire un contrat PDF et le découper en segments, chacun avec sa page et ses positions. | Fait (PyMuPDF par blocs ; page, positions, **section, statut d'extraction, rectangles** ; base PostgreSQL + pgvector ; OCR = extension non prévue) |
+| F2 | Extraction de clauses | Repérer les clauses (durée, résiliation, responsabilité, confidentialité) : d'abord une baseline classique, puis un modèle Transformer. | Modèles figés (D-031) : baselines mots-clés, BM25 et TF-IDF, Transformer ; calibration ; évaluation finale sur le test à faire |
 | F3 | Comparaison de paires de clauses | Comparer deux clauses pour signaler, avec prudence, une incohérence possible. | En cours (47 paires et grille prêtes, annotation par Sara et Ilyas ; règle d'alerte v1 figée) |
-| F4 | NLI | Inférence en langage naturel (implication / contradiction / neutre), évaluée sur ContractNLI. | En cours (Transformer sur paires hypothèse-phrase, dev ; D-014 proposée) |
+| F4 | NLI | Inférence en langage naturel (implication / contradiction / neutre), évaluée sur ContractNLI. | Modèle figé (D-031) : Transformer sur paires, dev ; calibré ; test final à faire |
 | F5 | Recherche hybride et RAG avec abstention | Recherche par mots-clés + recherche vectorielle, puis réponse citant le texte exact, ou abstention. | En cours (vrai BM25 + embeddings ; seuil d'abstention réglé sur le train ; corpus explicatif de 18 sources indexé à part ; fidélité mesurée automatiquement, annotation humaine à faire) |
-| F6 | Interface analyste | Interface web (React) pour importer un contrat, consulter les clauses et poser des questions. | En cours (API FastAPI + interface React minimale, essai de bout en bout réussi ; voir le diagnostic pour la démonstration) |
-| F7 | Traçabilité | Chaque sortie renvoie au segment source (page, positions) ; chaque expérience est suivie dans MLflow. | En cours (test de traçabilité des segments) |
+| F6 | Interface analyste | Interface web (React) pour importer un contrat, consulter les clauses et poser des questions. | Fait (import, clauses, **PDF surligné par famille**, questions en deux modes, alertes, hypothèse NLI, **revue « à vérifier »**, **export PDF/JSON**, **comparaison V1/V2**, limites affichées) |
+| F7 | Traçabilité | Chaque sortie renvoie au segment source (page, positions) ; chaque expérience est suivie dans MLflow. | Fait (chaque réponse, alerte, hypothèse et comparaison enregistrée avec versions des modèles, paramètres, passages récupérés et statut de revue ; MLflow complet) |
 
 ## Architecture (prévue)
 
@@ -94,14 +94,17 @@ ContractGuardian/
 
 ## Installation (macOS)
 
-Prérequis : Homebrew, Python 3.11, Git, Docker Desktop, Node.js, Ollama.
+Prérequis : Homebrew, Python 3.11, Git, Docker Desktop, Node.js 24, Ollama 0.40 (versions de
+référence : `docs/decisions.md`, D-031).
 
 ```bash
 python3.11 -m venv .venv && source .venv/bin/activate     # Python 3.11 (jamais le python3 du système)
-python -m pip install -r requirements.txt
+python -m pip install -r requirements-lock.txt            # versions EXACTES (gel, D-031) ; requirements.txt = dépendances directes
 cp .env.example .env                                     # puis choisir un mot de passe
-open -a Docker && docker compose up -d                   # PostgreSQL 17 + pgvector
-python -m pytest                                         # tests (certains sont ignorés sans données)
+open -a Docker && docker compose up -d                   # PostgreSQL 17 + pgvector 0.8.7 (db/init/001 à 005)
+python -m pytest                                         # tests (certains sont ignorés sans données ni modèles)
+cd frontend && npm ci && cd ..                           # versions exactes de package-lock.json
+ollama pull qwen3-vl:8b-instruct                         # LLM local (≈ 6 Go)
 ```
 
 **Données** (non versionnées, voir `docs/data_provenance.md`) : CUAD v1 dans `data/raw/cuad/`,
@@ -110,15 +113,43 @@ python -m pytest                                         # tests (certains sont 
 `cg.datasets.creer_splits`, `cg.datasets.preparer_segments`, `cg.datasets.preparer_segments_pdf`,
 `cg.datasets.preparer_segments_contractnli`, `training/transformer_extraction.py` (avec et sans
 `--poids-racine`), `training/sauvegarder_tfidf_resiliation.py`, `training/nli_contractnli.py`,
-`cg.recherche.indexer`. Les modèles sont écrits dans `models/` (non versionné).
+`cg.recherche.indexer`, `cg.ingestion.completer_metadonnees`, `cg.explicatif.collecte`,
+`cg.explicatif.indexer`, puis `evaluation/calibration_f2_nli.py` (certitude affichée). Les modèles sont
+écrits dans `models/` (non versionné) ; `python -c "from cg.gel import verifier_modeles; print(verifier_modeles())"`
+vérifie qu'ils sont identiques aux modèles figés (empreintes SHA-256).
 
-**Application** :
+## Démonstration (≈ 10 minutes)
+
+**1. Lancer** (trois terminaux, depuis la racine du projet, `.venv` activé) :
 
 ```bash
-open -a Ollama                                            # LLM local (CG_LLM_MODELE, défaut qwen3-vl:8b)
-PYTHONPATH=src python -m uvicorn cg.api.app:app --port 8000
-cd frontend && npm install && npm run dev                 # http://localhost:5173
+open -a Docker && docker compose up -d && open -a Ollama
+PYTHONPATH=src python -m uvicorn cg.api.app:app --port 8000      # API : http://127.0.0.1:8000/docs
+cd frontend && npm run dev                                       # interface : http://localhost:5173
 ```
+
+Contrôle : `curl -s localhost:8000/sante` doit afficher `"statut":"ok"`, le gel `D-031` et cinq modèles
+`"conforme"`.
+
+**2. Scénario** (contrat de **validation** CUAD ou contrat public hors CUAD ; **jamais** un contrat de test) :
+
+| Étape | Action dans l'interface | Ce qu'on montre |
+|---|---|---|
+| Importer | « Importer un contrat PDF » (≈ 10 s pour 6 à 9 pages) | Pages, segments, clauses détectées, 0 segment non traçable, pages sans texte signalées |
+| Clauses | Onglet « Clauses » | 4 familles ; score, **certitude estimée**, section, page et positions ; boutons **À vérifier / Vérifié / Rejeté** |
+| Document | « voir dans le PDF » sous une clause, ou onglet « Document » | Page du PDF, clauses **surlignées par famille**, passage cité encadré en rouge, navigation page par page |
+| Question (extractif) | *What is the term of the agreement and when does it expire?* | Passage cité, page et positions ; réponse immédiate |
+| Question (LLM) | Même question, mode « Question sur le contrat » (≈ 5 s) | Réponse **vérifiée** (citation mot pour mot + NLI), mention « à vérifier », **trace** (modèles, paramètres, passages) |
+| Abstention | *Does the agreement include a liquidated damages clause?* sur un contrat qui n'en a pas | Le système **s'abstient** et donne la raison |
+| Expliquer un terme | *What is a liability cap?* | Réponse tirée des documents explicatifs, **attribution** (source, licence), « information générale, pas une lecture du contrat » |
+| Alertes | Onglet « Alertes (expérimental) » | Deux passages + motif ; marquer « à vérifier » |
+| Hypothèse | *Some obligations of Agreement may survive termination of Agreement.* | Implique / contredit / non mentionné, évidences, certitude |
+| Comparer | Importer une seconde version, onglet « Comparer V1/V2 » | Passages ajoutés, supprimés, modifiés, par famille |
+| Exporter | « Exporter : PDF · JSON » | Rapport avec clauses, alertes, questions, **statuts de revue**, versions figées, limites |
+| Historique | Onglet « Historique » | Toutes les questions du contrat, chacune avec sa trace |
+
+**3. Limites à dire** (affichées sous l'avertissement) : contrats en anglais, droit commercial général,
+pas d'avis juridique ; pages scannées non lues ; alertes expérimentales ; certitude indicative.
 
 ## Résultats
 

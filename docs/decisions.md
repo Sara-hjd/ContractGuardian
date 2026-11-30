@@ -1000,6 +1000,11 @@ modèle), pour être prête si elle est obligatoire.
 ### Décision
 *En attente de l'encadrant.*
 
+### Mise en œuvre par précaution (séance 4, 2026-11-30)
+La comparaison V1/V2 est disponible (`src/cg/comparison/versions.py`, `GET /comparaisons`, onglet « Comparer
+V1/V2 » ; D-032), sans aucun nouveau modèle. Le choix du cahier de référence reste **en attente de
+l'encadrant** ; si la comparaison est obligatoire, il restera à l'évaluer sur des paires de versions réelles.
+
 ---
 
 ## D-022 — LLM de référence de F5 et vérification NLI dans le graphe RAG
@@ -1451,7 +1456,7 @@ routes `/clauses` et `/nli`). Aucune décision ne change.
 ## D-031 — Gel des modèles et des seuils avant l'ouverture du test
 
 - **Date** : 2026-11-30
-- **Statut** : **Contenu accepté (Sara, 2026-11-30)** ; **gel à déclarer en séance 4**
+- **Statut** : **Acceptée et déclarée (Sara, 2026-11-30)** — gel en vigueur
 
 ### Contexte
 Les séances 2 et 3 ont terminé tout ce qui modifie un modèle, un seuil ou le RAG. Le gel fixe la liste
@@ -1497,3 +1502,66 @@ déclaré officiellement en séance 4, quand :
 2. la relecture d'Ilyas sera obtenue **ou**, à défaut, après une **date limite proposée**
    et acceptée par Sara (ses remarques éventuelles seront traitées avant la déclaration).
 Après la déclaration : **plus aucune modification de modèle ou de seuil**.
+
+### Préparation de la déclaration (séance 4, 2026-11-30)
+- **Dépendances figées** (condition 1, remplie) : `requirements.txt` en versions exactes (`==`, dépendances
+  directes) ; `requirements-lock.txt` (environnement complet, `pip freeze`, 210 paquets ; `pip check` :
+  aucune incohérence) ; `frontend/package.json` en versions exactes, `package-lock.json` synchronisé.
+  Environnement : Python 3.11.18 ; Node 24.19.0, npm 11.17.0 ; Ollama 0.40.16 (`qwen3-vl:8b-instruct`,
+  `70e58e37beb1`) ; PostgreSQL 17.12 + pgvector 0.8.7 (image `pgvector/pgvector:0.8.7-pg17`).
+- **Date limite proposée pour la relecture d'Ilyas** (condition 2) : **jeudi 2026-12-03, 23:59**. Sans
+  relecture à cette date, le gel est déclaré ; ses remarques ultérieures ne pourront plus modifier un
+  modèle ou un seuil (seulement la documentation ou l'application). *À accepter par Sara.* — **sans objet** :
+  Sara a indiqué que la relecture avait eu lieu en présentiel (voir la déclaration ci-dessous).
+
+### Déclaration du gel (Sara, 2026-11-30)
+- **Relecture** (condition 2) : **relecture faite par ILyas394 en présentiel, sur le poste de Sara, le
+  [date à préciser par Sara]** ; avis GitHub éventuel en complément. *(La date n'a pas été donnée dans
+  la demande de Sara ; elle sera complétée sur son indication, sans autre modification de cette décision.)*
+- **Dépendances** (condition 1) : figées (voir ci-dessus).
+- **Modèles au moment de la déclaration** : les 5 fichiers sont **conformes** aux empreintes du tableau
+  (`cg.gel.verifier_modeles()`). Le registre `src/cg/gel.py` reprend le tableau ; il contient en plus le
+  paramètre de la comparaison V1/V2 (0,6, D-032), figé lui aussi.
+- **À partir de cette déclaration : aucun modèle ni aucun seuil ne peut plus changer.** Les remarques de
+  relecture ultérieures ne peuvent modifier que la documentation ou l'application (sans effet sur les
+  sorties des modèles). Prochaine étape : décision écrite d'ouverture du test, signée par Sara (D-033).
+
+---
+
+## D-032 — Choix techniques de l'application (séance 4, sans modification de modèle)
+
+- **Date** : 2026-11-30
+- **Statut** : **Acceptée (Sara, 2026-11-30)**, avec une limite ajoutée (seuil de la comparaison V1/V2)
+
+### Contexte
+La séance 4 complète l'application (F6, F7) et la documentation, **sans changer aucun modèle ni seuil**
+(D-031 ; vérifié par `tests/test_gel.py`, qui compare les seuils du code à ceux du gel).
+
+### Choix faits
+1. **PDF surligné** : rendu **côté serveur** de chaque page en image (PyMuPDF), avec les rectangles des
+   segments (D-028) colorés par famille et le passage cité encadré en rouge ; pas de lecteur PDF dans le
+   navigateur (aucune nouvelle dépendance). Les PDF importés sont **conservés** dans `data/imports/`
+   (jamais commités) ; les contrats importés avant la séance 4 doivent être réimportés pour être affichés.
+2. **Revue humaine** : table `revues` ; trois statuts (`a_verifier`, `verifie`, `rejete`) pour une clause,
+   une alerte ou une réponse ; statut conservé et repris dans les rapports.
+3. **Traçabilité (F7)** : table `executions` ; chaque question (extractive ou LLM), explication, hypothèse
+   NLI, calcul d'alertes et comparaison enregistre l'entrée, les **versions figées** (`cg.gel`), les
+   **passages récupérés** (segment, page, positions, rangs, scores), le résultat et la durée ; consultable
+   par `GET /executions/{id}` et dans l'interface.
+4. **Rapports** : JSON et PDF (PyMuPDF), avec avertissement, limites, versions, clauses (score,
+   certitude, provenance, revue), alertes, questions posées.
+5. **Limites affichées** : 6 limites (langue et droit, pas d'avis juridique, données d'apprentissage
+   américaines, pas d'OCR, alertes expérimentales, certitude indicative), dans l'interface et les rapports.
+6. **Comparaison V1/V2** (préparée par précaution, D-021) : alignement des segments par `difflib`,
+   « modifié » si similarité ≥ 0,6 ; familles touchées reprises de F2 ; aucun nouveau modèle ; aucune
+   appréciation de la portée juridique.
+7. **MLflow complet** : ajout du critère de choix de F2, du seuil de la confidentialité, des prédictions
+   de la règle F3 v1 et d'une exécution « gel-D031 » (seuils, empreintes, fichiers de dépendances).
+   Les seuils de F2 recalculés sont **identiques** à D-012 (0,27 ; 0,54 ; 0,34).
+
+### Décision
+**Acceptée** (Sara, 2026-11-30), avec cette précision :
+- **Limite** : le seuil de la comparaison V1/V2 (**similarité ≥ 0,6** pour parler de « modifié » plutôt que
+  de « supprimé + ajouté ») est un **paramètre fixé à la main, non évalué quantitativement**. Il est
+  mentionné dans les **limites affichées** (interface et rapports), dans la **fiche encadrant**, et figé
+  dans le registre du gel (`cg.gel.SEUILS`, vérifié par `tests/test_gel.py`).

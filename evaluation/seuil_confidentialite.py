@@ -57,6 +57,16 @@ def main() -> None:
     print(f"Seuil retenu : {s} ; rappel par évidence {rappel:.3f} ; précision {m['precision']:.3f} ; "
           f"rappel par segment {m['rappel']:.3f} ; F1 {m['f1']:.3f}")
 
+    # MLflow (séance 4) : le seuil de la confidentialité (D-019) est enregistré.
+    import mlflow
+    mlflow.set_tracking_uri(f"sqlite:///{RACINE / 'mlflow.db'}")
+    mlflow.set_experiment("F2-extraction")
+    with mlflow.start_run(run_name="seuil-confidentialite-dev-critere-D012"):
+        mlflow.log_params({"critere": "rappel par évidence, précision >= 0,50 (D-012, D-019)",
+                           "evaluation": "dev ContractNLI", "seuil": s})
+        mlflow.log_metrics({"rappel_evidence": rappel, "precision": m["precision"], "rappel_segments": m["rappel"],
+                            "f1": m["f1"]})
+
 
 if __name__ == "__main__":
     main()
