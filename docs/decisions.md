@@ -1385,3 +1385,39 @@ le même jeu de test. La baseline mots-clés existe ; BM25 manquait (audit).
 
 ### Décision
 *À compléter par Sara.*
+
+---
+
+## D-030 — Calibration des scores de F2 et du NLI (amélioration 1 du cahier des charges)
+
+- **Date** : 2026-11-30
+- **Statut** : **Proposée** (méthode écrite **avant** le calcul)
+
+### Contexte
+Un score de 0,9 ne veut pas forcément dire « juste 9 fois sur 10 ». Le cahier des charges propose de
+**calibrer** les scores pour afficher une **certitude** honnête. Contrainte : ne changer **aucune
+décision** (les seuils de D-012, D-014, D-019, D-025 restent appliqués aux scores bruts).
+
+### Scores calibrés
+- **F2**, par famille, probabilité qu'un segment relève de la famille, avec le modèle retenu : durée et
+  responsabilité (Transformer atténué), résiliation (TF-IDF), sur les segments PDF de **validation**
+  CUAD ; confidentialité (Transformer), sur les segments du **dev** de ContractNLI.
+- **F4 (NLI au niveau du document)** : pour chaque couple (document, hypothèse) du **dev** où le système
+  affirme « implique » ou « contredit » (seuil 0,85), probabilité que l'étiquette affirmée soit juste,
+  à partir du score max(s_E, s_C).
+- Les **alertes F3** ne sont pas calibrées : il faut d'abord les annotations humaines.
+
+### Méthode (fixée avant le calcul)
+- **Platt** (régression logistique sur le logit du score brut ; deux paramètres, peu sensible au
+  sur-apprentissage avec peu d'exemples positifs) — l'isotonique est écarté pour cette raison.
+- **Validation croisée à 2 plis par contrat** (contrats répartis avec la graine 0) : on ajuste sur un
+  pli, on mesure sur l'autre, puis l'inverse ; les mesures portent sur des données **non vues** par le
+  calibreur.
+- **Mesures** : ECE (erreur de calibration attendue, 10 intervalles égaux) et score de Brier, avant et
+  après ; diagramme de fiabilité.
+- **Règle d'adoption (fixée d'avance)** : un calibreur est adopté pour un score si l'ECE diminue sur
+  données non vues ; il est alors réajusté sur toute la validation (ou tout le dev) et sert **seulement
+  à l'affichage** de la certitude. Le test reste fermé.
+
+### Décision
+*À compléter par Sara.*
