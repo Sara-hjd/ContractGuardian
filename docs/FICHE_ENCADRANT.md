@@ -127,6 +127,14 @@
   d'abstention à régler avant le gel (séance 2).
 - **Bilan complet de la période : `docs/DIAGNOSTIC_2026-11-23_au_2026-11-24.md`**, avec la démonstration pas à pas.
 
+## Séance 5 (2026-11-30, première partie) : gel déclaré, corpus personnel, évaluation finale prête
+
+- **Gel déclaré** (D-031) après relecture d'Ilyas (2026-11-26).
+- **Corpus personnel** (D-034) : 10 contrats publics EDGAR déposés en 2022-2025, hors CUAD (dont une paire de
+  versions réelles pour la comparaison V1/V2) ; jamais utilisés pour régler.
+- **Évaluation finale** (D-033) : protocole écrit et validé ; script verrouillé (signature requise), contrôlé sur
+  la validation (résultats publiés retrouvés à l'identique) ; exécution unique sur le test après signature.
+
 ## Séance 4 (2026-11-30) : dépendances figées, application complète, gel préparé
 
 - **Reproductibilité** : versions exactes (`requirements.txt`, `requirements-lock.txt`, `package-lock.json`) ;
@@ -198,6 +206,8 @@
 | **D-030** | Calibration | Platt, affichage d'une certitude (Sara) |
 | **D-031** | Gel des modèles | **Accepté et déclaré** (Sara, 2026-11-30) ; relecture d'Ilyas en présentiel |
 | **D-032** | Choix techniques de l'application | Acceptée (Sara) ; limite : seuil V1/V2 (0,6) fixé à la main, non évalué |
+| **D-033** | Ouverture du test | Texte validé (Sara) ; **signature attendue** avant l'exécution unique |
+| **D-034** | Corpus personnel | 10 contrats EDGAR 2022-2025 hors CUAD (Sara) |
 | **D-019** | Seuil confidentialité ; architecture F6 | 0,95 (exception au critère de D-012, différence de domaine NDA → contrats commerciaux) ; API + interface (Sara) |
 | **D-009** | Confidentialité : segmentation, négatifs | Coupe aux lignes, sans nda-18, négatifs dans les NDA (Sara, 2026-11-23) ; annotation CUAD plus tard |
 

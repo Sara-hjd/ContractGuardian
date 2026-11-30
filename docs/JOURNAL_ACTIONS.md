@@ -2142,3 +2142,13 @@ rien télécharger** avant la validation de Sara ; (2) rédiger la décision éc
 - **Verrou vérifié en vrai** : `evaluation_finale.py --jeu test --ouvrir-test` → « Test FERMÉ ».
 - **Contrôle sur la validation** :
   `PYTHONPATH=src nohup caffeinate -i .venv/bin/python -u evaluation/evaluation_finale.py --jeu val > data/processed/evaluation_finale_val.log 2>&1 &`
+- **Résultat du contrôle** (02:48 → fin) : tous les chiffres publiés de la validation **retrouvés à l'identique**
+  (F2, confidentialité, F4, calibration, recherche, extractif, RAG) ; rapport
+  `docs/analyses/evaluation_finale_val_controle.md`. `pytest` → 73 passed. Commit des scripts : `dd39cbf`.
+
+### U6 — Fin de la première partie de la séance 5
+- D-033 : section « Scripts et contrôle » et ligne de signature préparée (commit `dd39cbf`). **Aucun test ouvert.**
+- Remarque : `README.md` contient une modification **non faite par Claude** (ligne « Encadrant » retirée) ;
+  laissée telle quelle, hors des commits de Claude.
+- Fichiers : `docs/decisions.md`, `docs/PROGRESS.md`, `docs/FICHE_ENCADRANT.md`, `CLAUDE.md` (compteur).
+- **Commandes Git** : `git add` ; `git commit` ; `git push` ; `gh pr create` (Ilyas mentionné).

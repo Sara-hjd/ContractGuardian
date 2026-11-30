@@ -1626,8 +1626,22 @@ annotations humaines F3 et F5 (séance 6).
 5. Si une **erreur de mesure** est découverte après coup, la correction et les deux résultats sont
    publiés ensemble ; aucun modèle n'est modifié.
 
+### Scripts et contrôle (2026-11-30)
+- **Script** : `evaluation/evaluation_finale.py`, commité au commit **`dd39cbf`** (avec
+  `src/cg/datasets/preparer_segments_pdf.py`, dont la fonction `preparer_contrats` prépare le test de la même
+  façon que la validation ; fichier de validation reproduit au bit près).
+- **Verrous** : `--jeu test` exige `--ouvrir-test` **et** la ligne de signature ci-dessous remplie **et** des
+  modèles conformes au gel ; pour le test, protocole complet obligatoire (toutes les parties, 200 questions).
+  Vérifié : tentative sans signature → « Test FERMÉ » ; `tests/test_evaluation_finale.py` (3 tests).
+- **Contrôle sur la validation** (`docs/analyses/evaluation_finale_val_controle.md`) : le protocole **retrouve
+  exactement** les résultats publiés (F2 retenu : rappel par annotation 0,909 / 0,640 / 0,879 ; confidentialité
+  F1 0,862 ; F4 macro-F1 0,717 ; recherche hybride BM25 rappel@5 0,602 ; RAG + NLI 0,560 ; extractif 0,480).
+- **Exécution unique prévue**, après signature :
+  `PYTHONPATH=src .venv/bin/python -u evaluation/evaluation_finale.py --jeu test --ouvrir-test`
+  (durée estimée : environ 1 heure, dont l'import et l'indexation des 102 contrats de test).
+
 ### Signature
-- Commit des scripts d'évaluation finale : *(à compléter avant la signature)*
+- Commit des scripts d'évaluation finale : **`dd39cbf`**
 - **Décision d'ouverture : ______________ (Sara-hjd), le ____-__-__** *(à compléter par Sara)*
 
 ---
