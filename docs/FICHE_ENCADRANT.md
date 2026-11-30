@@ -127,6 +127,13 @@
   d'abstention à régler avant le gel (séance 2).
 - **Bilan complet de la période : `docs/DIAGNOSTIC_2026-11-23_au_2026-11-24.md`**, avec la démonstration pas à pas.
 
+## Interface (2026-11-30, D-035)
+
+Interface refaite dans un style sobre et institutionnel (React, Tailwind CSS) : 9 écrans (synthèse, document
+surligné et interactif, clauses, alertes, questions en conversation, hypothèse, comparaison de versions,
+historique avec traces), bandeau permanent « pas un avis juridique », tests d'interface automatiques.
+Aucun modèle ni seuil modifié (gel D-031).
+
 ## Évaluation finale sur le test (exécution unique, 2026-11-30, D-033 signée)
 
 | Fonctionnalité | Validation | **Test** (IC 95 %) |

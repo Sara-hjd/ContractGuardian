@@ -11,10 +11,14 @@ import Synthese from './ecrans/Synthese'
 import Document from './ecrans/Document'
 import Clauses from './ecrans/Clauses'
 import Alertes from './ecrans/Alertes'
+import Questions from './ecrans/Questions'
+import Hypothese from './ecrans/Hypothese'
+import Comparer from './ecrans/Comparer'
+import Historique from './ecrans/Historique'
 import { EtatVide } from './components/ui'
 
 
-const ECRANS = { synthese: Synthese, document: Document, clauses: Clauses, alertes: Alertes }  // remplis écran par écran
+const ECRANS = { synthese: Synthese, document: Document, clauses: Clauses, alertes: Alertes, questions: Questions, hypothese: Hypothese, comparer: Comparer, historique: Historique }  // remplis écran par écran
 
 export default function App() {
   const [sante, setSante] = useState(null)

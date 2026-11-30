@@ -2183,3 +2183,35 @@ rien télécharger** avant la validation de Sara ; (2) rédiger la décision éc
   un intervalle de confiance d'abord mal recopié, corrigé d'après le JSON avant publication) ; `docs/decisions.md`
   (D-033 : exécution) ; `README.md` (tableau des résultats ; la modification « Encadrant » de Sara reste **hors
   commit**, en attente de son choix) ; `docs/PROGRESS.md` ; `docs/FICHE_ENCADRANT.md` ; `CLAUDE.md`.
+
+---
+
+## Séance 6 (mode sans limite) — 2026-11-30 — Interface au niveau du backend (D-035)
+
+### W1 — Préalables
+- README (ligne « Encadrant ») et PR #22 : déjà faits. **Contrat « CV_Sara_HAJDAOUI… »** (id 461, données
+  personnelles, importé avant la séance 4, sans PDF conservé) : supprimé de la base avec ses traces
+  (`DELETE … WHERE titre ILIKE 'CV\_Sara%'`, transaction) ; `git grep` et `git log -S` : absent de tout fichier
+  commité et de l'historique ; absent des fichiers locaux de `data/processed/` et `docs/`.
+
+### W2 — Maquettes (3 directions) et outils
+- `npm install -D --save-exact @playwright/test` (1.65.1) ; téléchargement de Chromium trop lent → arrêté ;
+  captures avec **Microsoft Edge** installé (canal `msedge`).
+- 3 maquettes HTML (données réelles du contrat 514) dans le dossier temporaire de la séance ; captures montrées à
+  Sara ; **direction A** choisie.
+- `npm install --save-exact` : Tailwind CSS 3.4.19, PostCSS, Autoprefixer, lucide-react 1.84.0,
+  @fontsource/inter 5.3.0, @fontsource/source-serif-4 5.3.1.
+- Compétence « dataviz » chargée : `validate_palette.js` → bleu et vert trop peu saturés ; corrigés (`#3159A3`,
+  `#227B50`), toutes les vérifications passent.
+
+### W3 — Réalisation (écran par écran, captures montrées après chacun)
+- API (champs d'affichage) : `GET /contrats` (clauses par famille), `GET /contrats/{id}/pages`,
+  `GET /contrats/{id}/segments/{sid}` ; API relancée (processus de Claude seulement, vérifié avant arrêt).
+- Serveur d'interface de Claude sur le port **5174** (`npx vite --port 5174`) ; celui de Sara (5173) non touché.
+- `tests/test_evaluation_finale.py` : le test « D-033 non signée » devenu « D-033 signée par Sara » (état réel).
+- Écrans : Accueil → Synthèse → Document → Clauses → Alertes → Questions → Hypothèse → Comparer → Historique ;
+  corrections au fil des captures (défilement limité aux colonnes, en-tête du panneau, texte de comparaison).
+- Tests : `frontend/e2e/interface.spec.js` (3 tests) ; `frontend/e2e/captures.mjs` ; `playwright.config.js`.
+- **Contrôles finaux** : `npm run lint` (0 erreur), `npm run build`, `npx playwright test` (3 passed),
+  `pytest` (73 passed, dont `test_gel.py`).
+- Décision **D-035** (direction A, outils, libellés de certitude — valeurs 60 % / 30 % à confirmer par Sara).

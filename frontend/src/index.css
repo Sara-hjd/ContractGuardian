@@ -13,6 +13,7 @@
   html { @apply bg-parchemin text-encre antialiased; }
   body { @apply font-sans text-[14px] leading-relaxed; }
   h1, h2, h3 { @apply font-titre text-nuit; }
+  input[type='checkbox'] { accent-color: #14213D; }
   :focus-visible { @apply outline-none ring-2 ring-or ring-offset-1 ring-offset-parchemin; }
 }
 

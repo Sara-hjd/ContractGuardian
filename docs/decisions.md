@@ -1709,3 +1709,54 @@ commerciaux »).
   une requête toutes les quelques secondes.
 - PDF **générés localement à partir du HTML d'EDGAR** ; provenance dans `docs/data_provenance.md`.
 - **Ce corpus ne sert jamais à régler quoi que ce soit.**
+
+---
+
+## D-035 — Choix de l'interface (direction visuelle A et outils)
+
+- **Date** : 2026-11-30
+- **Statut** : **Acceptée (Sara, 2026-11-30)** pour la direction A et les outils ; valeurs des libellés de certitude à confirmer
+- **Portée** : interface seulement. **Aucun modèle, aucun seuil, aucune logique d'évaluation** n'est concerné
+  (gel D-031 ; `tests/test_gel.py` passe). L'API reçoit seulement des **champs d'affichage**.
+
+### Direction visuelle
+**A — sobre et institutionnelle** (choisie par Sara parmi 3 maquettes) : en-tête bleu nuit `#14213D`, fond
+parchemin `#F6F4EF`, accent or `#B08D57` ; titres **Source Serif 4**, texte **Inter** ; angles nets.
+Couleur fixe par famille : durée `#3159A3`, résiliation `#9B2C2C`, responsabilité `#B7791F`, confidentialité
+`#227B50`. *Ajustement* : le bleu et le vert d'origine (`#3B5B92`, `#2F6B4F`) manquaient de saturation selon le
+validateur de palette de la compétence « dataviz » ; légèrement saturés, ils passent toutes les vérifications
+(séparation daltonisme vert / ocre ΔE 7,8 : tolérée car le nom et l'icône de la famille sont toujours affichés).
+Sélection d'une clause : contour **or** épais (pas rouge, pour ne pas confondre avec la résiliation).
+
+### Outils (versions exactes dans `frontend/package.json` et `package-lock.json`)
+| Outil | Version | Rôle | Pourquoi |
+|---|---|---|---|
+| Tailwind CSS | 3.4.19 (+ PostCSS 8.5.34, Autoprefixer 10.7.1) | Mise en forme par classes utilitaires | Reconnu, léger à l'exécution, thème centralisé (`tailwind.config.js`) |
+| lucide-react | 1.84.0 | Icônes | Libre (ISC), cohérent, une icône par fonction |
+| @fontsource/inter, @fontsource/source-serif-4 | 5.3.0, 5.3.1 | Polices **locales** | Aucun appel à Google Fonts : démonstration hors ligne, pas de fuite de données |
+| @playwright/test | 1.65.1 (outil de développement) | Captures d'écran et tests d'interface | Utilise Microsoft Edge installé (canal `msedge`) : pas de téléchargement de navigateur |
+| Graphiques | — | Barres de la Synthèse en HTML / SVG simple | Une bibliothèque de graphiques serait disproportionnée pour 4 barres |
+Composants écrits dans l'esprit shadcn/ui, **sans dépendance** supplémentaire (`frontend/src/components/ui.jsx`).
+
+### Libellés de certitude (affichage seulement)
+« **probable** » si la certitude calibrée (D-030) est ≥ 60 %, « **possible** » si ≥ 30 %, sinon « **à confirmer** » ;
+pourcentage affiché en petit. Ces seuils d'**affichage** ne changent aucune décision : toute clause montrée a déjà
+dépassé le seuil figé de sa famille (D-031). Une info-bulle explique pourquoi des clauses peu certaines sont
+montrées (seuils choisis pour ne pas rater de clause ; chaque détection reste à vérifier).
+
+### Mise en œuvre
+- **Surlignage dessiné par l'interface** à partir des rectangles de D-028 (page rendue sans surlignage par
+  l'API) : couleurs du thème, opacité légère, renforcement au survol, clic = sélection de la clause.
+- **Champs d'affichage ajoutés à l'API** : nombre de clauses par famille dans `GET /contrats` ;
+  `GET /contrats/{id}/pages` (dimensions, statut d'extraction) ; `GET /contrats/{id}/segments/{sid}`
+  (rectangles d'un passage cité). Aucun calcul de modèle ajouté.
+- **Écrans** : Accueil, Synthèse, Document, Clauses, Alertes, Questions, Hypothèse, Comparer, Historique ;
+  états vides, squelettes de chargement, messages d'erreur, navigation au clavier, contrastes vérifiés.
+- **Captures** : `npm run captures` → `docs/captures/` (**gardé en local**, ignoré par Git : les captures montrent
+  des extraits de contrats publics ; à intégrer au rapport au cas par cas).
+- **Tests d'interface** : `npm run test:e2e` (3 tests : affichage et filtre des clauses, clic vers la page,
+  abstention affichée — réponse de l'API simulée).
+
+### Décision
+**Acceptée** (Sara, 2026-11-30) : direction A et outils listés. Les **valeurs** des libellés de certitude
+(60 % et 30 %) sont **proposées par Claude** et restent **à confirmer par Sara** (affichage seulement).

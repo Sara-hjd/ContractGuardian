@@ -23,9 +23,28 @@ const ECRANS = {
   },
   clauses: async (page) => { await ouvrirContrat(page); await page.getByRole('tab', { name: 'Clauses' }).click(); await page.waitForTimeout(1200) },
   alertes: async (page) => { await ouvrirContrat(page); await page.getByRole('tab', { name: 'Alertes' }).click(); await page.waitForTimeout(6000) },
-  questions: async (page) => { await ouvrirContrat(page); await page.getByRole('tab', { name: 'Questions' }).click(); await page.waitForTimeout(800) },
-  hypothese: async (page) => { await ouvrirContrat(page); await page.getByRole('tab', { name: 'Hypothèse' }).click(); await page.waitForTimeout(800) },
-  comparer: async (page) => { await ouvrirContrat(page); await page.getByRole('tab', { name: 'Comparer' }).click(); await page.waitForTimeout(800) },
+  questions: async (page) => {
+    await ouvrirContrat(page); await page.getByRole('tab', { name: 'Questions' }).click()
+    await page.getByRole('button', { name: 'What is the term of the agreement and when does it expire?' }).click()
+    await page.getByText('Passage cité').first().waitFor({ timeout: 30000 })
+    await page.getByRole('radio', { name: /Réponse rédigée/ }).click()
+    await page.getByLabel('Votre question').fill('Does the agreement include a liquidated damages clause?')
+    await page.getByRole('button', { name: 'Demander' }).click()
+    await page.getByText(/Pas de réponse fiable|Passage cité/).nth(1).waitFor({ timeout: 120000 })
+  },
+  hypothese: async (page) => {
+    await ouvrirContrat(page); await page.getByRole('tab', { name: 'Hypothèse' }).click()
+    await page.getByRole('button', { name: 'Some obligations of Agreement may survive termination of Agreement.' }).click()
+    await page.getByText(/Le contrat implique|Le contrat contredit|Non mentionné/).waitFor({ timeout: 60000 })
+  },
+  comparer: async (page) => {
+    // La comparaison se lance depuis la version 2 (contrat 515) avec la version 1 (contrat 514).
+    await page.getByRole('button', { name: /QT Imaging — NXC · Distribution \(V2\)/ }).first().click()
+    await page.getByRole('tab', { name: 'Comparer' }).click()
+    await page.getByRole('button', { name: 'Comparer', exact: true }).click()
+    await page.getByText('Résumé par famille').waitFor({ timeout: 60000 })
+    await page.getByRole('row', { name: /Durée/ }).click(); await page.waitForTimeout(800)
+  },
   historique: async (page) => { await ouvrirContrat(page); await page.getByRole('tab', { name: 'Historique' }).click(); await page.waitForTimeout(1200) },
 }
 
