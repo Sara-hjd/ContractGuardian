@@ -88,8 +88,8 @@ Un bilan hebdomadaire est rédigé pour l'encadrant.
   **export PDF et JSON** ; **limites** affichées ; onglet **Historique** ; **comparaison V1/V2**.
 - **Documentation** : dictionnaire des données ; procédure de démonstration dans le README ; MLflow complet
   (seuils de F2 recalculés **identiques**).
-- **Gel** : conditions presque réunies ; manque la relecture d'Ilyas ou l'accord sur la date limite
-  (proposée : 2026-12-03 23:59). **Pas encore déclaré.**
+- **Gel** : **déclaré le 2026-11-30** par Sara (D-031), après la relecture d'Ilyas en présentiel ;
+  plus aucun modèle ni seuil ne peut changer.
 
 ### Avancement
 

@@ -1456,7 +1456,7 @@ routes `/clauses` et `/nli`). Aucune décision ne change.
 ## D-031 — Gel des modèles et des seuils avant l'ouverture du test
 
 - **Date** : 2026-11-30
-- **Statut** : **Contenu accepté (Sara, 2026-11-30)** ; **gel à déclarer en séance 4**
+- **Statut** : **Acceptée et déclarée (Sara, 2026-11-30)** — gel en vigueur
 
 ### Contexte
 Les séances 2 et 3 ont terminé tout ce qui modifie un modèle, un seuil ou le RAG. Le gel fixe la liste
@@ -1511,14 +1511,27 @@ Après la déclaration : **plus aucune modification de modèle ou de seuil**.
   `70e58e37beb1`) ; PostgreSQL 17.12 + pgvector 0.8.7 (image `pgvector/pgvector:0.8.7-pg17`).
 - **Date limite proposée pour la relecture d'Ilyas** (condition 2) : **jeudi 2026-12-03, 23:59**. Sans
   relecture à cette date, le gel est déclaré ; ses remarques ultérieures ne pourront plus modifier un
-  modèle ou un seuil (seulement la documentation ou l'application). *À accepter par Sara.*
+  modèle ou un seuil (seulement la documentation ou l'application). *À accepter par Sara.* — **sans objet** :
+  Sara a indiqué que la relecture avait eu lieu en présentiel (voir la déclaration ci-dessous).
+
+### Déclaration du gel (Sara, 2026-11-30)
+- **Relecture** (condition 2) : **relecture faite par ILyas394 en présentiel, sur le poste de Sara, le
+  [date à préciser par Sara]** ; avis GitHub éventuel en complément. *(La date n'a pas été donnée dans
+  la demande de Sara ; elle sera complétée sur son indication, sans autre modification de cette décision.)*
+- **Dépendances** (condition 1) : figées (voir ci-dessus).
+- **Modèles au moment de la déclaration** : les 5 fichiers sont **conformes** aux empreintes du tableau
+  (`cg.gel.verifier_modeles()`). Le registre `src/cg/gel.py` reprend le tableau ; il contient en plus le
+  paramètre de la comparaison V1/V2 (0,6, D-032), figé lui aussi.
+- **À partir de cette déclaration : aucun modèle ni aucun seuil ne peut plus changer.** Les remarques de
+  relecture ultérieures ne peuvent modifier que la documentation ou l'application (sans effet sur les
+  sorties des modèles). Prochaine étape : décision écrite d'ouverture du test, signée par Sara (D-033).
 
 ---
 
 ## D-032 — Choix techniques de l'application (séance 4, sans modification de modèle)
 
 - **Date** : 2026-11-30
-- **Statut** : **Proposée** (mise en œuvre faite ; à valider par Sara)
+- **Statut** : **Acceptée (Sara, 2026-11-30)**, avec une limite ajoutée (seuil de la comparaison V1/V2)
 
 ### Contexte
 La séance 4 complète l'application (F6, F7) et la documentation, **sans changer aucun modèle ni seuil**
@@ -1547,4 +1560,8 @@ La séance 4 complète l'application (F6, F7) et la documentation, **sans change
    Les seuils de F2 recalculés sont **identiques** à D-012 (0,27 ; 0,54 ; 0,34).
 
 ### Décision
-*À compléter par Sara.*
+**Acceptée** (Sara, 2026-11-30), avec cette précision :
+- **Limite** : le seuil de la comparaison V1/V2 (**similarité ≥ 0,6** pour parler de « modifié » plutôt que
+  de « supprimé + ajouté ») est un **paramètre fixé à la main, non évalué quantitativement**. Il est
+  mentionné dans les **limites affichées** (interface et rapports), dans la **fiche encadrant**, et figé
+  dans le registre du gel (`cg.gel.SEUILS`, vérifié par `tests/test_gel.py`).
