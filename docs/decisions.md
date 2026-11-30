@@ -1284,7 +1284,7 @@ un autre LLM demanderait un nouveau téléchargement et ne serait pas validé).
 ## D-027 — Place du corpus explicatif dans l'application (F5)
 
 - **Date** : 2026-11-27
-- **Statut** : **Proposée** (en attente de la décision de Sara)
+- **Statut** : **Acceptée (Sara, 2026-11-30)** : option (a)
 
 ### Contexte
 D-023 a ajouté le corpus explicatif au RAG (bloc séparé). Mesure sur les 200 questions de validation
@@ -1307,5 +1307,193 @@ rapide, et le corpus garde une place claire. Le mode « Expliquer un terme » se
 **questions de définition** ajoutées aux 25 questions annotées par Sara et Ilyas (par exemple 5 sur 25).
 En attendant la décision, l'API garde l'état actuel (option b).
 
+### Décision (Sara, 2026-11-30)
+**Option (a) acceptée** : deux modes séparés.
+- **« Question sur le contrat »** : RAG sur le contrat seul (hybride BM25, NLI 0,85).
+- **« Expliquer un terme »** : corpus explicatif seul, avec l'attribution de chaque source et la mention
+  « **Information générale, pas une lecture du contrat.** ».
+- **Évaluation** : **5 questions de définition** parmi les 25 questions F5 (au moins 4 avec réponse dans
+  le corpus, 1 sans) ; guide des questions mis à jour (version 2).
+
+### Mise en œuvre (2026-11-30)
+- `construire_graphe_explication` (`src/cg/recherche/graphe.py`) : chercher (corpus explicatif seul, 3
+  passages) → générer → vérifier chaque extrait mot pour mot (sinon abstention) ; route `POST /explications` ;
+  la question sur le contrat n'utilise plus le bloc explicatif. Interface : choix « Expliquer un terme ».
+- Ce mode n'applique **pas** la vérification NLI (le modèle de F4 est entraîné sur des contrats, pas sur
+  des définitions) : seulement la vérification mot pour mot. À revoir après l'évaluation sur les 5 questions.
+- Essai réel : « What is a liability cap? » → guide MSC p. 117 (OGL) ; « force majeure » → Wikipédia
+  (CC BY-SA) ; « poison pill » (absent du corpus) → abstention.
+- Guide `docs/annotation/GUIDE_F5_QUESTIONS.md` v2 ; colonne `mode` ; `cg.annotation.positions --source`.
+
+
+---
+
+## D-028 — Section, statut d'extraction et rectangles des segments (F1, F6)
+
+- **Date** : 2026-11-30
+- **Statut** : **Acceptée (Sara, 2026-11-30)**
+
+### Contexte
+Le cahier des charges demande pour chaque segment la **section** et le **statut d'extraction** (F1), et
+des clauses **surlignées** dans le PDF (F6). L'audit les classait « manquant ». Contrainte : **ne pas
+changer le texte ni le découpage**, sinon les modèles (F2, F4, F5) ne seraient plus valables.
+
+### Méthode
+- Le PDF est relu en mode « blocs » (D-008) ; chaque bloc PyMuPDF est replacé dans le texte complet ;
+  **garde-fou** : le texte reconstruit doit être identique au texte enregistré, sinon arrêt.
+- **Statut d'une page** : `texte` ; `peu_de_texte` (< 200 caractères) ; `sans_texte` (OCR nécessaire).
+  Le segment reprend le statut de sa page.
+- **Rectangles** : ceux des blocs recouverts par le segment, `[page, x0, y0, x1, y1]` (points PDF).
+- **Section** : dernier titre repéré avant le segment. **Heuristique** : bloc court (≤ 120 caractères,
+  ≤ 2 lignes) commençant par « ARTICLE », « SECTION » ou une numérotation suivie d'un intitulé, ou
+  entièrement en majuscules. **Limites** : un titre collé au début d'un paragraphe n'est pas repéré ;
+  un en-tête en majuscules (« CONFIDENTIAL TREATMENT REQUESTED ») peut être pris pour un titre.
+- Code : `src/cg/ingestion/metadonnees.py`, `completer_metadonnees.py` ; `db/init/004_metadonnees.sql` ;
+  calcul à l'import dans l'API ; champs `section`, `statut_extraction`, `rectangles` dans `/clauses`.
+
+### Résultats (408 contrats CUAD)
+Texte reconstruit identique pour **les 408** ; 96 244 segments complétés, **tous** avec rectangle(s)
+(un en moyenne) ; 94 % avec une section ; pages : 7 263 `texte`, 324 `peu_de_texte`, **48 `sans_texte`**
+(23 contrats). Les 2 contrats importés avant D-028 n'ont pas gardé leur PDF : statut seulement.
+
 ### Décision
-*À compléter par Sara.*
+**Acceptée** (Sara, 2026-11-30).
+
+---
+
+## D-029 — Baseline BM25 pour F2 (extraction de clauses)
+
+- **Date** : 2026-11-30
+- **Statut** : **Acceptée (Sara, 2026-11-30)**
+
+### Contexte
+Le cahier des charges (F2) demande de comparer une baseline **mots-clés et BM25** au Transformer, sur
+le même jeu de test. La baseline mots-clés existe ; BM25 manquait (audit).
+
+### Méthode (fixée avant le calcul)
+- **Requêtes sans étiquette** : pour chaque catégorie CUAD d'une famille, la requête « catégorie.
+  description » de CUAD (la même que pour F5) ; score d'un segment pour une famille = **maximum** des
+  scores BM25 de ses catégories.
+- **BM25** : le même que F5 (D-024) : lexèmes PostgreSQL, idf calculé sur les segments **du contrat**,
+  k1 = 1,2, b = 0,75 (non réglés).
+- **Seuil** : choisi **sur la validation** avec le critère de D-012, comme pour TF-IDF et le Transformer :
+  rappel par annotation maximal sous précision par segment ≥ 0,50, famille par famille ; seuils essayés =
+  quantiles des scores (pas de 0,5 %).
+- Comparaison sur les **3 familles CUAD** (la confidentialité vient de ContractNLI, D-009, autre jeu) ;
+  la baseline mots-clés (sans seuil) est recalculée dans le même script ; TF-IDF et Transformer sont
+  repris de D-012 (même critère, même validation).
+
+### Résultats (validation ; `docs/analyses/f2_bm25_calibration_val.md`)
+- **durée** : seuil 10,9 → rappel par annotation **0,197** (précision 0,667) ; TF-IDF 0,870, Transformer 0,909.
+- **résiliation** et **responsabilité** : **aucun seuil n'atteint la précision 0,50** (max 0,333 et 0,455).
+- Mots-clés : rappel par annotation 0,750 / 0,562 / 0,784, mais précision 0,09 à 0,21 (non admissible).
+- **Lecture** : BM25 est le meilleur classement par mots pour **retrouver un passage** (F5), mais sans
+  apprentissage il ne sait pas **décider qu'un segment est une clause** (F2). Le choix des modèles de F2
+  (D-012) ne change pas.
+- **Seuils figés pour la comparaison finale sur le test** (proposés, voir D-031) : durée 10,903 (critère
+  de D-012) ; résiliation 9,130 et responsabilité 10,134 (meilleur F1 par segment sur la validation,
+  puisque le critère n'est pas atteignable).
+
+### Décision
+**Acceptée** (Sara, 2026-11-30).
+
+---
+
+## D-030 — Calibration des scores de F2 et du NLI (amélioration 1 du cahier des charges)
+
+- **Date** : 2026-11-30
+- **Statut** : **Acceptée (Sara, 2026-11-30)**
+
+### Contexte
+Un score de 0,9 ne veut pas forcément dire « juste 9 fois sur 10 ». Le cahier des charges propose de
+**calibrer** les scores pour afficher une **certitude** honnête. Contrainte : ne changer **aucune
+décision** (les seuils de D-012, D-014, D-019, D-025 restent appliqués aux scores bruts).
+
+### Scores calibrés
+- **F2**, par famille, probabilité qu'un segment relève de la famille, avec le modèle retenu : durée et
+  responsabilité (Transformer atténué), résiliation (TF-IDF), sur les segments PDF de **validation**
+  CUAD ; confidentialité (Transformer), sur les segments du **dev** de ContractNLI.
+- **F4 (NLI au niveau du document)** : pour chaque couple (document, hypothèse) du **dev** où le système
+  affirme « implique » ou « contredit » (seuil 0,85), probabilité que l'étiquette affirmée soit juste,
+  à partir du score max(s_E, s_C).
+- Les **alertes F3** ne sont pas calibrées : il faut d'abord les annotations humaines.
+
+### Méthode (fixée avant le calcul)
+- **Platt** (régression logistique sur le logit du score brut ; deux paramètres, peu sensible au
+  sur-apprentissage avec peu d'exemples positifs) — l'isotonique est écarté pour cette raison.
+- **Validation croisée à 2 plis par contrat** (contrats répartis avec la graine 0) : on ajuste sur un
+  pli, on mesure sur l'autre, puis l'inverse ; les mesures portent sur des données **non vues** par le
+  calibreur.
+- **Mesures** : ECE (erreur de calibration attendue, 10 intervalles égaux) et score de Brier, avant et
+  après ; diagramme de fiabilité.
+- **Règle d'adoption (fixée d'avance)** : un calibreur est adopté pour un score si l'ECE diminue sur
+  données non vues ; il est alors réajusté sur toute la validation (ou tout le dev) et sert **seulement
+  à l'affichage** de la certitude. Le test reste fermé.
+
+### Résultats (`docs/analyses/f2_bm25_calibration_val.md`, figure `calibration_validation.png`)
+| Score | ECE brut → calibré (non vu) | Paramètres adoptés (a, b) |
+|---|---|---|
+| F2 durée | 0,0074 → 0,0024 | 0,776 ; −1,607 |
+| F2 résiliation | 0,0083 → 0,0012 | 0,832 ; −1,593 |
+| F2 responsabilité | 0,0057 → 0,0017 | 0,626 ; −2,243 |
+| F2 confidentialité | 0,078 → 0,013 | 0,755 ; −2,020 |
+| F4 NLI (document) | **0,213 → 0,049** | 1,355 ; −3,879 |
+
+Certitude = 1 / (1 + exp(−(a · logit(score) + b))). Tous les scores bruts sont **trop optimistes** ;
+les 5 calibreurs sont adoptés **pour l'affichage** (`src/cg/calibration.py` ; champ `certitude` des
+routes `/clauses` et `/nli`). Aucune décision ne change.
+
+### Décision
+**Acceptée** (Sara, 2026-11-30).
+
+---
+
+## D-031 — Gel des modèles et des seuils avant l'ouverture du test
+
+- **Date** : 2026-11-30
+- **Statut** : **Contenu accepté (Sara, 2026-11-30)** ; **gel à déclarer en séance 4**
+
+### Contexte
+Les séances 2 et 3 ont terminé tout ce qui modifie un modèle, un seuil ou le RAG. Le gel fixe la liste
+**définitive** des modèles et des seuils ; après lui, plus aucun réglage, puis (séance 5) l'ouverture
+**unique** du test sur décision écrite de Sara. Les séances 4 (application) et 6 (annotations) ne
+modifient aucun modèle.
+
+### Ce qui serait figé
+
+| Fonction | Modèle (fichier, empreinte SHA-256 tronquée) | Réglages et seuils | Décisions |
+|---|---|---|---|
+| F1 | PyMuPDF 1.28.2, mode « blocs » ; découpage v1 | statut de page : < 200 caractères = `peu_de_texte` ; titres : heuristique | D-008, D-028 |
+| F2 durée | Legal-BERT small, poids atténué (`f2-cuad-legal-bert-small-poids-racine`, `73343da024345072`) | seuil **0,27** | D-012 |
+| F2 résiliation | TF-IDF bigrammes + régression logistique, C = 10 (`f2-resiliation-tfidf.joblib`, `a5d709420946dc19`) | seuil **0,54** | D-011, D-012 |
+| F2 responsabilité | même Transformer que la durée | seuil **0,34** | D-012 |
+| F2 confidentialité | Legal-BERT small (`f2-confidentialite-legal-bert-small`, `a756618c664935a0`) | seuil **0,95** | D-013, D-019 |
+| F2 baselines (comparaison finale) | mots-clés (`cg.extraction.mots_cles`) ; BM25 (k1 1,2 ; b 0,75) | BM25 : durée 10,903 ; résiliation 9,130 ; responsabilité 10,134 | D-006, D-029 |
+| F3 | règle d'alerte v1 (paires du même thème) ; NLI de F4 non utilisé pour décider | inchangée (figée avant les annotations) | D-018, D-020 |
+| F4 | Legal-BERT small, paires (`f4-nli-legal-bert-small`, `dc9ae866d5793e52`) | seuil document **0,85** ; évidence **0,95** | D-014 |
+| F5 recherche | bge-small-en-v1.5 (384 dimensions) + **BM25** (k1 1,2 ; b 0,75), fusion RRF (k = 60), recherche dans le contrat | 5 passages pour le LLM ; 10 pour l'extractif | D-015, D-024 |
+| F5 extractif | premier passage si similarité ≥ **0,71** | seuil réglé sur le train | D-017, D-024 |
+| F5 RAG | `qwen3-vl:8b-instruct` (Ollama `70e58e37beb1`), température 0,6, top_p 0,95, top_k 20, graine 0, contexte 8 192 | citation mot pour mot ≥ 15 caractères ; vérification NLI **0,85** ; contrat seul | D-016, D-017, D-022, D-025, D-027 |
+| F5 « Expliquer un terme » | même LLM ; corpus explicatif (18 sources, 6 349 segments) | 3 documents ; extraits vérifiés mot pour mot | D-023, D-027 |
+| Certitude affichée | Platt (`models/calibration.json`, `04b1b305aef1c14d`) | paramètres de D-030 (affichage seulement) | D-030 |
+
+### Conditions avant de déclarer le gel
+1. **Relecture par Ilyas** des PR #18 et suivantes (demandée par Sara).
+2. Décisions **D-028, D-029, D-030** acceptées (ou corrigées) par Sara.
+3. Versions exactes des dépendances figées (`requirements.lock`, séance 4) : un changement de version
+   de PyMuPDF, de transformers ou d'Ollama pourrait changer les résultats.
+
+### Après le gel (rappel)
+- Interdit : réentraîner, changer un seuil, changer la recherche ou le prompt du RAG.
+- Permis : l'interface, l'export, la traçabilité, la documentation (séance 4) ; les annotations F3 et
+  F5 et leurs mesures (séance 6) ; le corpus personnel (séance 5), **jamais** utilisé pour régler.
+- Le test (CUAD : 102 contrats ; ContractNLI : partition officielle) s'ouvre **une seule fois**, sur
+  **décision écrite de Sara** dans ce fichier.
+
+### Décision
+**Contenu accepté** (Sara, 2026-11-30) ; statut « **Acceptée, à déclarer en séance 4** ». Le gel sera
+déclaré officiellement en séance 4, quand :
+1. les dépendances seront figées (versions exactes dans `requirements.txt` et `package-lock.json`) ;
+2. la relecture d'Ilyas sera obtenue **ou**, à défaut, après une **date limite proposée**
+   et acceptée par Sara (ses remarques éventuelles seront traitées avant la déclaration).
+Après la déclaration : **plus aucune modification de modèle ou de seuil**.

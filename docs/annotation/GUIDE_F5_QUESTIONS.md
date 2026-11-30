@@ -1,17 +1,30 @@
 # Guide de rédaction — 25 questions pour F5 (cahier des charges)
 
-*Pour : Sara et Ilyas. Version 1, 2026-11-24.*
+*Pour : Sara et Ilyas. **Version 2, 2026-11-30** : ajout de **5 questions de définition** pour le
+mode « Expliquer un terme » (décision D-027) et d'une colonne `mode`. Aucune question n'avait encore
+été écrite avec la version 1.*
 
 ## But
 
 Évaluer la question-réponse (F5) sur des **questions écrites par des humains**, pas seulement sur
 les 41 questions types de CUAD. Le système doit **citer exactement** la réponse, ou **s'abstenir**.
 
+L'application a **deux modes** (D-027) :
+- **« Question sur le contrat »** : le RAG ne lit que le contrat ;
+- **« Expliquer un terme »** : le RAG ne lit que le **corpus explicatif** (18 sources ouvertes :
+  Wikipédia, guides GOV.UK, FAR, OMPI ; liste dans `src/cg/explicatif/sources.py`) et répond avec
+  l'attribution de la source et la mention « information générale, pas une lecture du contrat ».
+
 ## Ce qu'il faut produire
 
-- **25 questions** au total, dont **au moins 8 sans réponse** dans le contrat visé (le système doit
-  s'abstenir).
-- Sur des contrats de **validation** CUAD déjà dans la base (liste : clé `"val"` de
+- **25 questions** au total :
+  - **20 questions sur un contrat** (`mode = contrat`), dont **au moins 8 sans réponse** dans le
+    contrat visé (le système doit s'abstenir) ;
+  - **5 questions de définition** (`mode = explication`) sur des termes des quatre familles (par
+    exemple « What is a liability cap? », « What does termination for convenience mean? ») : au moins
+    **4 avec réponse** dans le corpus explicatif et **1 sans réponse** (un terme absent du corpus, pour
+    vérifier que le système s'abstient).
+- Questions sur un contrat : sur des contrats de **validation** CUAD déjà dans la base (liste : clé `"val"` de
   `data/splits/cuad_v1_splits.json`) — **jamais** des contrats de test.
 - Varier : durée, résiliation, responsabilité, confidentialité, et d'autres sujets (paiement, droit
   applicable…). Varier aussi les contrats (au moins 8 contrats différents).
@@ -26,11 +39,17 @@ les 41 questions types de CUAD. Le système doit **citer exactement** la répons
    (par exemple, demander une clause d'arbitrage dans un contrat qui n'en a pas).
 4. **Question avec réponse** : repérer le passage qui répond, le **copier dans l'outil** ci-dessous
    (pas dans le fichier), et recopier dans le fichier la page et les positions qu'il renvoie.
+5. **Question de définition** : la poser **sans** citer de contrat (« What is … ? ») ; chercher la
+   réponse dans les sources du corpus explicatif ; avec réponse, donner la **clé de la source** dans
+   `titre` (par exemple `wp-indemnity`) et les positions renvoyées par l'outil (`--source`) ; la page
+   est vide pour une page web. Sans réponse : `titre` vide, `avec_reponse = non`.
 
 ```bash
 docker compose up -d
 PYTHONPATH=src .venv/bin/python -m cg.annotation.positions --titre "TITRE CUAD EXACT" --extrait "passage copié du contrat"
 # → page=3 debut=12345 fin=12410
+PYTHONPATH=src .venv/bin/python -m cg.annotation.positions --source wp-liquidated-damages --extrait "passage copié de la source"
+# → page= debut=0 fin=74
 ```
 
 Pour lire un contrat : `data/raw/cuad/CUAD_v1/full_contract_pdf/` (le PDF d'origine), ou exporter
@@ -44,7 +63,8 @@ pour vous deux) ; une ligne par question :
 | Colonne | Contenu |
 |---|---|
 | `id_question` | `Q01` … `Q25` |
-| `titre` | titre CUAD exact du contrat |
+| `mode` | `contrat` (20 questions) ou `explication` (5 questions de définition) |
+| `titre` | titre CUAD exact du contrat ; pour une définition : clé de la source explicative (vide sans réponse) |
 | `question` | la question, en anglais, avec vos mots (300 caractères maximum) |
 | `avec_reponse` | `oui` ou `non` |
 | `page`, `debut`, `fin` | positions de la réponse (données par l'outil) ; vides si `avec_reponse = non` |
