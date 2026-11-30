@@ -1957,3 +1957,33 @@ gel des modèles (liste des modèles et seuils définitifs), à valider par Sara
 - **Résultat** : 408 contrats, texte reconstruit identique pour tous ; 96 244 segments, tous avec
   rectangle, 94 % avec section ; 48 pages sans texte dans 23 contrats. `pytest` → 65 passed.
 - API relancée (seulement le processus lancé par Claude, après vérification du port).
+
+### S2 — Baseline BM25 de F2 (D-029, méthode écrite avant le calcul, commit `87126a2`)
+- **Fichier** : `evaluation/baseline_bm25_f2.py` (nouveau).
+- **Commande** : `PYTHONPATH=src caffeinate -i .venv/bin/python -u evaluation/baseline_bm25_f2.py`
+- **Explication simple** : pour chaque famille, on « pose » au contrat les questions CUAD de ses
+  catégories et on classe les segments avec BM25 ; puis on cherche le seuil qui trouve le plus de
+  clauses tout en ayant au moins 50 % de bonnes prédictions (critère de D-012).
+- **Résultat** : durée : rappel par annotation 0,197 ; résiliation et responsabilité : précision 0,50
+  jamais atteinte. Mots-clés : précision 0,09 à 0,21. Calcul informatif (dossier temporaire de la
+  séance) : précision maximale et meilleur F1 ; seuils au meilleur F1 (9,130 et 10,134) proposés pour
+  la comparaison finale.
+
+### S3 — Calibration de F2 et du NLI (D-030, méthode écrite avant le calcul, commit `42c5562`)
+- **Fichiers** : `evaluation/calibration_f2_nli.py` (nouveau) ; `src/cg/calibration.py` (certitude) ;
+  `src/cg/api/services.py` (champ `certitude` pour `/clauses` et `/nli`) ; `tests/test_calibration.py`.
+- **Commande** : `PYTHONPATH=src caffeinate -i .venv/bin/python -u evaluation/calibration_f2_nli.py`
+- **Explication simple** : on regroupe les segments par niveau de score et on regarde la part qui est
+  vraiment une clause ; si un score de 0,9 ne donne que 30 % de vraies clauses, le modèle est trop sûr
+  de lui ; la calibration de Platt corrige cela avec deux nombres par score.
+- **Résultat** : ECE réduit pour les 5 scores (NLI document : 0,213 → 0,049) ; les 5 calibreurs adoptés
+  pour l'affichage ; paramètres dans `models/calibration.json` (non commité) et dans D-030 ;
+  figure `docs/analyses/calibration_validation.png`. `pytest` → 66 passed.
+
+### S4 — Proposition du gel (D-031) et fin de séance 3
+- **Commande** (lecture seule) : `shasum -a 256` des fichiers de modèles (empreintes tronquées dans D-031).
+- **Fichiers** : `docs/decisions.md` (D-029 et D-030 : résultats ; D-031 proposée) ;
+  `docs/analyses/f2_bm25_calibration_val.md` ; `docs/PROGRESS.md` ; `README.md` ; `docs/FICHE_ENCADRANT.md` ;
+  `CLAUDE.md` (compteur).
+- **Commandes Git** : `git add` ; `git commit` ; `git push -u origin feat/seance3-d027-segments` ;
+  `gh pr create` (Ilyas mentionné) ; **PR laissée ouverte** pour la relecture d'Ilyas avant le gel.
