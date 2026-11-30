@@ -9,10 +9,12 @@ import BarreLaterale from './components/BarreLaterale'
 import Accueil from './ecrans/Accueil'
 import Synthese from './ecrans/Synthese'
 import Document from './ecrans/Document'
+import Clauses from './ecrans/Clauses'
+import Alertes from './ecrans/Alertes'
 import { EtatVide } from './components/ui'
 
 
-const ECRANS = { synthese: Synthese, document: Document }  // remplis écran par écran
+const ECRANS = { synthese: Synthese, document: Document, clauses: Clauses, alertes: Alertes }  // remplis écran par écran
 
 export default function App() {
   const [sante, setSante] = useState(null)
