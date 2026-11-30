@@ -16,7 +16,11 @@ async function ouvrirContrat(page) {
 const ECRANS = {
   accueil: async () => {},
   synthese: async (page) => { await ouvrirContrat(page); await page.waitForTimeout(1500) },
-  document: async (page) => { await ouvrirContrat(page); await page.getByRole('tab', { name: 'Document' }).click(); await page.waitForTimeout(2500) },
+  document: async (page) => {
+    await ouvrirContrat(page); await page.getByRole('tab', { name: 'Document' }).click()
+    await page.getByRole('button', { name: 'Page 8' }).click(); await page.waitForTimeout(1500)
+    await page.getByRole('button', { name: /Résiliation, page 8/ }).first().click(); await page.waitForTimeout(1500)
+  },
   clauses: async (page) => { await ouvrirContrat(page); await page.getByRole('tab', { name: 'Clauses' }).click(); await page.waitForTimeout(1200) },
   alertes: async (page) => { await ouvrirContrat(page); await page.getByRole('tab', { name: 'Alertes' }).click(); await page.waitForTimeout(6000) },
   questions: async (page) => { await ouvrirContrat(page); await page.getByRole('tab', { name: 'Questions' }).click(); await page.waitForTimeout(800) },
@@ -33,6 +37,9 @@ for (const nom of demandes) {
   await page.getByText('Importer un contrat').first().waitFor()
   await page.waitForLoadState('networkidle')
   await ECRANS[nom](page)
+  // Playwright fait défiler la page vers l'élément cliqué : on remet la zone principale en haut avant la capture.
+  await page.evaluate(() => document.querySelector('main')?.scrollTo(0, 0))
+  await page.waitForTimeout(600)
   await page.screenshot({ path: `${SORTIE}${nom}.png` })
   console.log('capture', nom)
 }

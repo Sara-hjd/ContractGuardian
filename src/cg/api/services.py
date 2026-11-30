@@ -131,6 +131,14 @@ class Services:
                 par_id[cid]["clauses"][famille] = n
             return contrats
 
+    def segment(self, connexion: psycopg.Connection, contrat_id: int, segment_id: int) -> dict | None:
+        """Provenance d'un segment (page, positions, section, rectangles), pour encadrer un passage cité."""
+        with connexion.cursor() as c:
+            c.execute("""SELECT id, page, debut, fin, section, rectangles FROM segments WHERE id = %s AND contrat_id = %s""",
+                      (segment_id, contrat_id))
+            ligne = c.fetchone()
+        return None if ligne is None else dict(zip(("segment_id", "page", "debut", "fin", "section", "rectangles"), ligne))
+
     def pages(self, connexion: psycopg.Connection, contrat_id: int) -> list[dict]:
         """Pages d'un contrat : dimensions (points PDF) et statut d'extraction (D-028), pour l'affichage."""
         with connexion.cursor() as c:
