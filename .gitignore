@@ -81,3 +81,6 @@ frontend/dist/
 # PDF importés par l application (D-031, séance 4) : jamais commités.
 data/imports/*
 !data/imports/.gitkeep
+
+# Captures d écran de l interface (extraits de contrats publics) : gardées en local (D-035).
+docs/captures/
