@@ -353,3 +353,38 @@ index séparé des contrats. Texte téléchargé dans `data/raw/explicatif/` (**
 **Attribution** : affichée dans l'interface sous chaque extrait explicatif cité (obligatoire en
 CC BY-SA et CC BY). Les sources 19 (Common Paper) et 20 (Bonterms) proposées dans D-023 ont été
 retirées par Sara (clauses types, pas des guides).
+
+---
+
+## Corpus personnel de contrats publics hors CUAD (D-034)
+
+**Rôle** : démonstration et critère de recette 1 (contrat inédit). **Ce corpus ne sert jamais à régler quoi
+que ce soit** (ni modèle, ni seuil, ni prompt). Texte **jamais commité** : `data/raw/corpus_personnel/`.
+
+- **Source** : EDGAR (U.S. Securities and Exchange Commission), pièces jointes de type contrat (EX-10) de
+  sociétés cotées, documents publics ; toutes déposées **à partir de 2022** ; aucune des sociétés n'apparaît
+  dans les 510 titres de CUAD (dont les dépôts s'arrêtent en 2020).
+- **Téléchargement** : `python -m cg.corpus_personnel.telecharger`, le 2026-11-30, selon la politique
+  d'accès de la SEC (en-tête `User-Agent` avec une adresse de contact gardée dans `.env`, une requête
+  toutes les 3 secondes) ; le HTML d'EDGAR est conservé **tel quel**.
+- **PDF générés localement à partir du HTML d'EDGAR** (PyMuPDF 1.28.2) : texte extrait paragraphe par
+  paragraphe puis mis en page en A4 ; **même texte, mise en page différente de l'original** (contrôle :
+  aucun passage de 8 mots ou plus du HTML absent du PDF, hors en-tête technique d'EDGAR).
+- **Passages caviardés** par les sociétés (« [***] ») gardés tels quels.
+
+| N° | Contrat | Sociétés | Dépôt (formulaire, pièce) | Lien EDGAR | SHA-256 du HTML (16 car.) | SHA-256 du PDF (16 car.) | Téléchargé le |
+|---|---|---|---|---|---|---|---|
+| 1 | Exclusive Distribution Agreement | Krispy Kreme Doughnut Corporation ; BakeMark USA LLC | 2022-05-11 (10-Q, EX-10.2) | [EDGAR](https://www.sec.gov/Archives/edgar/data/1857154/000185715422000072/exh102-distributioncontr.htm) | `3b650e4035165462` | `8fc63b437ade1fda` | 2026-11-30 |
+| 2 | LSG Microarray Supply Agreement (+ First Amendment) | SomaLogic, Inc. ; Agilent Technologies, Inc. | 2022-03-29 (10-K, EX-10.34) | [EDGAR](https://www.sec.gov/Archives/edgar/data/1837412/000162828022007711/a2021q4ex1034agilentsupply.htm) | `3b0ddc626744c32f` | `ac70762105ba3617` | 2026-11-30 |
+| 3 | Master Services Agreement | Greenidge Generation Holdings Inc. ; Infinite Reality, Inc. | 2023-12-12 (8-K, EX-10.1) | [EDGAR](https://www.sec.gov/Archives/edgar/data/1844971/000162828023041278/ex101-greexirmasterservice.htm) | `b49165401c153e8b` | `e6a8093227973dd2` | 2026-11-30 |
+| 4 | Distribution Agreement (version 1) | QT Imaging Holdings, Inc. ; NXC Imaging | 2024-06-25 (8-K, EX-10.1) | [EDGAR](https://www.sec.gov/Archives/edgar/data/1844505/000184450524000030/qti_nxcdistributionagreeme.htm) | `6b1ad9195f7323cd` | `34447d51a84923de` | 2026-11-30 |
+| 5 | Amended and Restated Distribution Agreement (version 2) | QT Imaging Holdings, Inc. ; NXC Imaging | 2024-12-12 (8-K, EX-10.1) | [EDGAR](https://www.sec.gov/Archives/edgar/data/1844505/000184450524000085/qti-nxcamendedandrestatedd.htm) | `107858b923636485` | `5ec28b003dffe903` | 2026-11-30 |
+| 6 | Manufacturing Agreement | QT Imaging Holdings, Inc. ; Canon Medical Systems Corporation | 2025-03-31 (10-K, EX-10.46) | [EDGAR](https://www.sec.gov/Archives/edgar/data/1844505/000184450525000038/ex1046manufacturingagreeme.htm) | `2213623ea5289e24` | `eef5bcaf45dd1095` | 2026-11-30 |
+| 7 | Third Amended Contract Manufacturing Agreement | The Honest Company, Inc. ; Valor Brands LLC (Ontex) | 2024-03-08 (10-K, EX-10.20) | [EDGAR](https://www.sec.gov/Archives/edgar/data/1530979/000153097924000028/exhibit1020-ontex1124redac.htm) | `a6a4b153e5aa1052` | `2d32cafd8daca170` | 2026-11-30 |
+| 8 | Form of Mutual Nondisclosure Agreement | Trxade Health, Inc. (contrepartie en blanc) | 2022-04-01 (8-K, EX-10.3) | [EDGAR](https://www.sec.gov/Archives/edgar/data/1382574/000149315222008842/ex10-3.htm) | `e624bd37c3d3f626` | `7242a2f7ab418584` | 2026-11-30 |
+| 9 | Amended and Restated Manufacturing, Purchase and Supply Agreement | HI-POWER, LLC (Eos Energy) ; TETRA Technologies, Inc. | 2024-01-09 (8-K, EX-10.1) | [EDGAR](https://www.sec.gov/Archives/edgar/data/1805077/000180507724000002/ex101tetraagreement.htm) | `ee30904808d4fb80` | `4912c1faa091dfcf` | 2026-11-30 |
+| 10 | Exclusive Distribution Agreement | AVITA Medical Americas, LLC ; Stedical Scientific, Inc. | 2024-05-13 (10-Q, EX-10.1) | [EDGAR](https://www.sec.gov/Archives/edgar/data/1762303/000095017024058619/rcel-ex10_1.htm) | `b1ce5de2331e8c46` | `bef9fa5ec6ca2f2e` | 2026-11-30 |
+
+Remarques : le n° 2 a été **signé en 2019** et **déposé en 2022** ; les n° 4 et 5 forment une paire de
+versions réelles (accord du 10 juin 2024 et sa version modifiée du 11 décembre 2024). Empreintes complètes :
+`data/raw/corpus_personnel/manifeste.json`.

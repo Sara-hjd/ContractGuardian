@@ -2108,3 +2108,37 @@ rien télécharger** avant la validation de Sara ; (2) rédiger la décision éc
 - Jeux (CUAD test : 102 contrats ; ContractNLI test officiel), modèles figés avec empreintes, métriques
   fixées d'avance, règle « une seule fois, aucun réglage ensuite », procédure en cas de défaut technique,
   ligne de signature. **Aucun test ouvert.**
+
+### U3 — Décisions de Sara (2026-11-30)
+- Relecture d'Ilyas : **2026-11-26** (complété dans D-031) ; paramètre V1/V2 du registre du gel accepté ;
+  **D-034 acceptée** (n° 2 signé en 2019, déposé en 2022 ; n° 4 à vérifier) ; téléchargement **option (b)** ;
+  **D-033 : texte validé**, en attente de signature.
+- Adresse de contact : rangée **uniquement** dans `.env` (variable `EDGAR_CONTACT`) ; `.env.example` reçoit la
+  variable **sans valeur** ; `git check-ignore -v .env` → ignoré ; `git ls-files .env` → non suivi.
+
+### U4 — Corpus personnel : téléchargement, empreintes, PDF, provenance
+- **Fichiers** : `src/cg/corpus_personnel/` (nouveau : `sources.py`, `telecharger.py`, `README.md`).
+- **Commande** : `PYTHONPATH=src .venv/bin/python -m cg.corpus_personnel.telecharger` (une requête toutes les
+  3 s ; 10 requêtes au total) → 10 HTML dans `data/raw/corpus_personnel/` (jamais commités) + `manifeste.json`
+  (empreintes ; **l'adresse n'y figure pas**, contrôlé par recherche).
+- **N° 4 vérifié** : « DISTRIBUTION AGREEMENT », 10 juin 2024, NXC Imaging (filiale de Canon Medical Systems
+  USA) et QT Imaging Holdings ; durée, résiliation, limitation de responsabilité, indemnisation,
+  confidentialité présentes ; non caviardé → **convient, pas de remplaçant**.
+- **Conversion en PDF** : premier essai (rendu direct du HTML) **infidèle** : jusqu'à 47 % du texte perdu
+  (largeurs fixées plus grandes qu'une page, puis blocs de plusieurs pages coupés). Correction : texte extrait
+  paragraphe par paragraphe, puis mis en page en A4 (`--regenerer-pdf`, sans nouvelle requête ; empreintes des
+  HTML revérifiées). **Contrôle** : aucun passage de 8 mots ou plus du HTML absent du PDF (hors en-tête
+  technique d'EDGAR du n° 8).
+- **Provenance** : `docs/data_provenance.md` (source EDGAR, sociétés, dépôt, lien, empreintes HTML et PDF,
+  date de téléchargement, PDF générés à partir du HTML d'EDGAR, n° 2 signé en 2019).
+
+### U5 — Scripts d'évaluation finale (D-033)
+- **Fichiers** : `evaluation/evaluation_finale.py` (nouveau : F2 sur CUAD avec 4 systèmes, confidentialité et F4
+  sur ContractNLI, calibration, F5 recherche et réponses ; intervalles de confiance par bootstrap ; verrous) ;
+  `src/cg/datasets/preparer_segments_pdf.py` (boucle de préparation devenue la fonction `preparer_contrats`,
+  réutilisée pour le test ; **fichier produit identique au bit près**, vérifié par empreinte MD5) ;
+  `tests/test_evaluation_finale.py` (3 tests : test fermé sans signature ou sans `--ouvrir-test`, modèles
+  non conformes refusés, D-033 actuellement non signée).
+- **Verrou vérifié en vrai** : `evaluation_finale.py --jeu test --ouvrir-test` → « Test FERMÉ ».
+- **Contrôle sur la validation** :
+  `PYTHONPATH=src nohup caffeinate -i .venv/bin/python -u evaluation/evaluation_finale.py --jeu val > data/processed/evaluation_finale_val.log 2>&1 &`

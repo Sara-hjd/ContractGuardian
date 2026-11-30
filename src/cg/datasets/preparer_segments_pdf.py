@@ -48,21 +48,24 @@ def chemin_segments_pdf(seuil_fusion: int) -> Path:
     return DOSSIER_SORTIE / f"cuad_pdf_segments_fusion{seuil_fusion}.jsonl"
 
 
-def main() -> None:
-    """Prépare les segments PDF étiquetés et affiche un résumé."""
-    parseur = argparse.ArgumentParser(description="Segments PDF étiquetés (train + val).")
-    parseur.add_argument("--seuil-fusion", type=int, default=0,
-                         help="Fusionner les segments de moins de N caractères (0 = non).")
-    seuil = parseur.parse_args().seuil_fusion
+def preparer_contrats(titres: list[str], seuil: int, textes: dict[str, str],
+                      par_contrat: dict[str, list[Annotation]], jeu_de: dict[str, str]
+                      ) -> tuple[list[dict[str, object]], list[dict[str, object]], int]:
+    """Segments PDF étiquetés de contrats donnés (étapes 1 à 4 ci-dessus).
 
-    textes, annotations = charger_cuad(DOSSIER_CUAD / "CUAD_v1.json")
-    jeu_de = lire_splits(CHEMIN_SPLITS)
-    titres = sorted(t for t, jeu in jeu_de.items() if jeu in JEUX)
-    par_contrat: dict[str, list[Annotation]] = {}
-    for a in annotations:
-        if a.categorie in FAMILLE_DE:
-            par_contrat.setdefault(a.titre, []).append(a)
+    Réutilisée telle quelle par l'évaluation finale pour le test (D-033), **après** la décision écrite
+    d'ouverture ; ``main`` ne traite que le train et la validation.
 
+    Args:
+        titres: Contrats à préparer.
+        seuil: Seuil de fusion des fragments (0 = aucune fusion).
+        textes: Texte CUAD de chaque contrat.
+        par_contrat: Annotations de nos catégories, par contrat.
+        jeu_de: Jeu de chaque contrat.
+
+    Returns:
+        Les lignes (une par segment), les annotations exclues (références), le nombre d'annotations.
+    """
     lignes: list[dict[str, object]] = []
     exclues: list[dict[str, object]] = []
     total = 0
@@ -85,6 +88,26 @@ def main() -> None:
             lignes.append({"titre": titre, "jeu": jeu_de[titre], "page": s.page, "debut": s.debut,
                            "fin": s.fin, "categories": e.categories, "familles": e.familles,
                            "texte": s.texte})
+
+    return lignes, exclues, total
+
+
+def main() -> None:
+    """Prépare les segments PDF étiquetés et affiche un résumé."""
+    parseur = argparse.ArgumentParser(description="Segments PDF étiquetés (train + val).")
+    parseur.add_argument("--seuil-fusion", type=int, default=0,
+                         help="Fusionner les segments de moins de N caractères (0 = non).")
+    seuil = parseur.parse_args().seuil_fusion
+
+    textes, annotations = charger_cuad(DOSSIER_CUAD / "CUAD_v1.json")
+    jeu_de = lire_splits(CHEMIN_SPLITS)
+    titres = sorted(t for t, jeu in jeu_de.items() if jeu in JEUX)
+    par_contrat: dict[str, list[Annotation]] = {}
+    for a in annotations:
+        if a.categorie in FAMILLE_DE:
+            par_contrat.setdefault(a.titre, []).append(a)
+
+    lignes, exclues, total = preparer_contrats(titres, seuil, textes, par_contrat, jeu_de)
 
     DOSSIER_SORTIE.mkdir(parents=True, exist_ok=True)
     sortie = chemin_segments_pdf(seuil)
