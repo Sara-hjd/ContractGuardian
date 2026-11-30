@@ -49,7 +49,7 @@ export default function ListeClauses({ clauses, actives, basculer, tri, setTri, 
         </div>
         <FiltresFamilles clauses={clauses} actives={actives} basculer={basculer} />
       </div>
-      <ul ref={liste} className="relative flex-1 space-y-1 overflow-y-auto p-2">
+      <ul ref={liste} aria-label="Liste des clauses" className="relative flex-1 space-y-1 overflow-y-auto p-2">
         {visibles.length === 0 && <li className="p-4 text-center text-[12px] text-encre-doux">Aucune clause pour ces familles.</li>}
         {visibles.map((c) => {
           const f = FAMILLE[c.famille]

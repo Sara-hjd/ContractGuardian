@@ -118,6 +118,22 @@ ollama pull qwen3-vl:8b-instruct                         # LLM local (≈ 6 Go)
 écrits dans `models/` (non versionné) ; `python -c "from cg.gel import verifier_modeles; print(verifier_modeles())"`
 vérifie qu'ils sont identiques aux modèles figés (empreintes SHA-256).
 
+## Interface (direction visuelle A, D-035)
+
+Interface React + Tailwind CSS, sobre et institutionnelle : en-tête avec le bandeau permanent « aide à la
+lecture, pas un avis juridique » ; import par glisser-déposer ; écrans **Accueil, Synthèse, Document** (PDF
+surligné par famille, miniatures, zoom, clic sur un surlignage ou une clause), **Clauses** (tableau filtrable et
+triable, certitude « probable / possible / à confirmer », revue), **Alertes**, **Questions** (conversation :
+réponse rapide, réponse rédigée vérifiée, « Expliquer un terme »), **Hypothèse**, **Comparer** (versions côte à
+côte, mots changés surlignés), **Historique** (traces).
+
+```bash
+cd frontend
+npm run lint && npm run build        # contrôle du code et construction
+npm run test:e2e                     # 3 tests d'interface (Playwright, navigateur Microsoft Edge)
+npm run captures                     # captures de chaque écran → docs/captures/ (gardé en local)
+```
+
 ## Démonstration (≈ 10 minutes)
 
 **1. Lancer** (trois terminaux, depuis la racine du projet, `.venv` activé) :

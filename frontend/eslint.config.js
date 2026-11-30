@@ -6,6 +6,8 @@ import reactRefresh from 'eslint-plugin-react-refresh'
 
 export default [
   { ignores: ['dist'] },
+  // Tests et scripts Playwright : exécutés par Node (variables process, etc.).
+  { files: ['e2e/**/*.{js,mjs}', 'playwright.config.js'], languageOptions: { globals: { ...globals.node } } },
   {
     files: ['**/*.{js,jsx}'],
     languageOptions: {

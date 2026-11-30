@@ -73,6 +73,32 @@ Un bilan hebdomadaire est rédigé pour l'encadrant.
 
 ## Séances
 
+## 2026-11-30 — Séance 6 (mode sans limite) : l'interface au niveau du backend (D-035)
+
+### Fait
+- **3 directions visuelles** maquettées (captures Playwright) ; **direction A** choisie par Sara.
+- **Interface refaite** (React + Tailwind CSS, icônes lucide, polices locales) : Accueil, Synthèse (indicateurs,
+  graphique par famille, points d'attention, exports), **Document** (surlignage dessiné par l'interface, survol,
+  clic, sélection or, miniatures, zoom), Clauses (tableau filtrable et triable, libellés de certitude, revue),
+  Alertes (passages côte à côte, motifs en clair), Questions (conversation, 3 modes, progression, abstention
+  claire), Hypothèse, Comparer (côte à côte, mots changés surlignés, bruit masqué par défaut), Historique.
+- **API** : seulement des champs d'affichage (clauses par famille, pages, rectangles d'un segment).
+- **Contrôles** : `npm run lint`, `npm run build`, 3 tests Playwright, `pytest` (73, dont `test_gel.py`) : tout passe.
+- Contrat « CV » (données personnelles) supprimé de la base ; absent de tout fichier commité.
+
+### Ce que j'ai compris
+- **Pourquoi dessiner le surlignage dans le navigateur** : la page arrive sans couleur, et l'interface pose
+  dessus des rectangles (positions en points PDF × zoom). On choisit les couleurs du thème, et chaque rectangle
+  devient un bouton : survol, clic, sélection.
+- **Un libellé plutôt qu'un pourcentage seul** : « probable / possible / à confirmer » se lit plus vite ; le
+  pourcentage reste affiché en petit pour qui veut le détail.
+- **Vérifier une palette au lieu de la juger à l'œil** : un script mesure la saturation, le contraste et la
+  séparation des couleurs pour les daltoniens ; deux couleurs ont été légèrement corrigées.
+- **Tester une interface** : Playwright ouvre un vrai navigateur, clique comme un utilisateur et vérifie ce qui
+  s'affiche ; pour l'abstention, la réponse de l'API est simulée afin de tester l'affichage seul.
+
+---
+
 ## 2026-11-30 — Séance 5, seconde partie : recette et **évaluation finale unique sur le test**
 
 ### Fait
