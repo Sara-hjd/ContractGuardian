@@ -1,7 +1,28 @@
 # Conventions du projet
 
 Ce document détaille les règles de code et de Git de ContractGuardian.
-Les règles absolues du projet (traçabilité, test intouchable, pas de données synthétiques, outils gratuits, rien de sensible commité) s'appliquent partout.
+Les règles absolues du projet sont rappelées à la section 0.
+
+## 0. Règles absolues
+
+Ces règles ne se négocient pas. Si une demande semble les contredire, s'arrêter et poser la question.
+
+1. **Traçabilité** : toute sortie (clause, incohérence, réponse) référence un segment du
+   contrat avec sa **provenance** (numéro de page, positions de début et de fin).
+2. **Données de test intouchables** : ne jamais utiliser les données de test pour régler
+   un modèle (hyperparamètres, seuils, choix de modèle). Pour cela, utiliser le jeu de validation.
+3. **Aucune donnée synthétique pour l'entraînement**. Sources autorisées uniquement :
+   **CUAD**, **ContractNLI**, et des **annotations humaines sur des contrats réels**.
+4. **Aucun service payant obligatoire** : le projet doit fonctionner entièrement avec des
+   outils gratuits ou en local.
+5. **Ne jamais commiter** de données, de modèles entraînés ou de secrets (`.env`, clés,
+   tokens). Le dépôt GitHub est **public**.
+   - **Deux exceptions seulement**, qui ne contiennent **jamais le texte des contrats** :
+     - **`data/annotations/`** (décision D-003) : nos propres annotations, sous forme de
+       références (identifiant du contrat, positions de début et de fin, étiquette, annotateur, date) ;
+     - **`data/splits/`** (décision D-005) : les fichiers de découpage train / validation / test
+       (identifiants de contrats et paramètres du tirage), rien d'autre.
+   - Avant chaque commit touchant ces dossiers, vérifier qu'aucun extrait de texte n'y figure.
 
 ## 1. Documentation du code
 
