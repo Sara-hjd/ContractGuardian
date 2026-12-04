@@ -120,7 +120,31 @@ class Services:
         with connexion.cursor() as c:
             c.execute("""SELECT id, titre, nb_pages, importe_le FROM contrats
                          WHERE source = 'import' AND mode_extraction NOT LIKE 'test%%' ORDER BY id DESC""")
-            return [{"id": i, "titre": t, "nb_pages": n, "importe_le": d.isoformat()} for i, t, n, d in c.fetchall()]
+            contrats = [{"id": i, "titre": t, "nb_pages": n, "importe_le": d.isoformat(), "clauses": {}}
+                        for i, t, n, d in c.fetchall()]
+            # Affichage (séance 7) : nombre de clauses détectées par famille, pour les cartes de contrat.
+            c.execute("""SELECT s.contrat_id, r.etiquette, count(*) FROM resultats r JOIN segments s ON s.id = r.segment_id
+                         WHERE r.tache = 'extraction' AND s.contrat_id = ANY(%s) GROUP BY 1, 2""",
+                      ([x["id"] for x in contrats],))
+            par_id = {x["id"]: x for x in contrats}
+            for cid, famille, n in c.fetchall():
+                par_id[cid]["clauses"][famille] = n
+            return contrats
+
+    def segment(self, connexion: psycopg.Connection, contrat_id: int, segment_id: int) -> dict | None:
+        """Provenance d'un segment (page, positions, section, rectangles), pour encadrer un passage cité."""
+        with connexion.cursor() as c:
+            c.execute("""SELECT id, page, debut, fin, section, rectangles FROM segments WHERE id = %s AND contrat_id = %s""",
+                      (segment_id, contrat_id))
+            ligne = c.fetchone()
+        return None if ligne is None else dict(zip(("segment_id", "page", "debut", "fin", "section", "rectangles"), ligne))
+
+    def pages(self, connexion: psycopg.Connection, contrat_id: int) -> list[dict]:
+        """Pages d'un contrat : dimensions (points PDF) et statut d'extraction (D-028), pour l'affichage."""
+        with connexion.cursor() as c:
+            c.execute("""SELECT numero, largeur, hauteur, statut_extraction FROM pages
+                         WHERE contrat_id = %s ORDER BY numero""", (contrat_id,))
+            return [{"numero": n, "largeur": l, "hauteur": h, "statut_extraction": s} for n, l, h, s in c.fetchall()]
 
     def importer_pdf(self, connexion: psycopg.Connection, contenu: bytes, nom_fichier: str) -> dict:
         """Extrait, segmente, enregistre, indexe et étiquette un PDF importé.

@@ -124,6 +124,13 @@
   **D-022 acceptée** (modèle de référence, NLI dans le graphe, extractif par défaut) ; seuil
   d'abstention à régler avant le gel (séance 2).
 
+## Interface (2026-11-30, D-035)
+
+Interface refaite dans un style sobre et institutionnel (React, Tailwind CSS) : 9 écrans (synthèse, document
+surligné et interactif, clauses, alertes, questions en conversation, hypothèse, comparaison de versions,
+historique avec traces), bandeau permanent « pas un avis juridique », tests d'interface automatiques.
+Aucun modèle ni seuil modifié (gel D-031).
+
 ## Évaluation finale sur le test (exécution unique, 2026-11-30, D-033 signée)
 
 | Fonctionnalité | Validation | **Test** (IC 95 %) |

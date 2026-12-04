@@ -27,5 +27,6 @@ def test_modeles_non_conformes(monkeypatch) -> None:
         evaluation_finale.verifier_verrous("val", ouvrir_test=False)
 
 
-def test_signature_actuelle_absente() -> None:
-    assert evaluation_finale.signature_d033() is None  # D-033 n'est pas encore signée
+def test_signature_d033_par_sara() -> None:
+    # D-033 a été signée par Sara le 2026-11-30 (commit 008723f), avant l'exécution unique du test.
+    assert evaluation_finale.signature_d033() == "Sara Hajdaoui (Sara-hjd), le 2026-11-30"
