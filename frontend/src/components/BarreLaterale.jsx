@@ -1,4 +1,5 @@
 // Barre latérale : import (glisser-déposer, étapes), recherche, contrats en cartes.
+// D-036 : le relecteur voit les contrats de l'équipe (filtre « Équipe » / « Mes contrats », propriétaire affiché).
 import { useEffect, useRef, useState } from 'react'
 import { Check, FileText, Loader2, Search, UploadCloud } from 'lucide-react'
 import { appeler } from '../lib/api'
@@ -68,9 +69,13 @@ function Import({ onImporte }) {
   )
 }
 
-export default function BarreLaterale({ contrats, choisi, onChoisir, onImporte, chargement }) {
+export default function BarreLaterale({ contrats, choisi, onChoisir, onImporte, chargement, compte }) {
   const [recherche, setRecherche] = useState('')
-  const filtres = contrats.filter((c) => `${nomLisible(c.titre)} ${c.titre}`.toLowerCase().includes(recherche.toLowerCase()))
+  const [portee, setPortee] = useState('equipe')
+  const relecteur = compte?.role === 'relecteur'
+  const filtres = contrats
+    .filter((c) => !relecteur || portee === 'equipe' || c.proprietaire_id === compte.id)
+    .filter((c) => `${nomLisible(c.titre)} ${c.titre}`.toLowerCase().includes(recherche.toLowerCase()))
   return (
     <aside className="flex h-full flex-col gap-4 border-r border-trait bg-white/70 p-4">
       <Import onImporte={onImporte} />
@@ -79,8 +84,16 @@ export default function BarreLaterale({ contrats, choisi, onChoisir, onImporte, 
         <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-encre-pale" aria-hidden />
         <input className="champ pl-8" placeholder="Rechercher un contrat…" value={recherche} onChange={(e) => setRecherche(e.target.value)} />
       </label>
+      {relecteur && (
+        <div className="grid grid-cols-2 rounded border border-trait bg-white p-0.5 text-[12px]" role="radiogroup" aria-label="Contrats affichés">
+          {[['equipe', 'Équipe'], ['miens', 'Mes contrats']].map(([cle, nom]) => (
+            <button key={cle} type="button" role="radio" aria-checked={portee === cle} onClick={() => setPortee(cle)}
+              className={`rounded px-2 py-1 font-medium ${portee === cle ? 'bg-nuit text-parchemin' : 'text-encre-doux hover:text-nuit'}`}>{nom}</button>
+          ))}
+        </div>
+      )}
       <div className="flex items-center justify-between text-[11px] font-semibold uppercase tracking-wider text-encre-pale">
-        <span>Contrats</span><span>{filtres.length}</span>
+        <span>{relecteur && portee === 'equipe' ? 'Contrats de l’équipe' : 'Mes contrats'}</span><span>{filtres.length}</span>
       </div>
       <ul className="-mr-2 flex-1 space-y-2 overflow-y-auto pr-2">
         {chargement && [0, 1, 2].map((i) => <li key={i} className="squelette h-[78px]" />)}
@@ -97,6 +110,7 @@ export default function BarreLaterale({ contrats, choisi, onChoisir, onImporte, 
                   <span className="text-[13px] font-semibold leading-snug text-nuit">{nomLisible(c.titre)}</span>
                 </div>
                 <p className="mt-1 pl-[23px] text-[11px] text-encre-doux">{c.nb_pages} pages · {dateCourte(c.importe_le)} · {total} clauses</p>
+                {relecteur && <p className="pl-[23px] text-[11px] text-encre-pale">importé par {c.proprietaire_id === compte.id ? 'vous' : c.proprietaire}</p>}
                 <div className="mt-2 flex gap-1 pl-[23px]" aria-label="Clauses par famille">
                   {FAMILLES.map((f) => (c.clauses?.[f.cle] ? (
                     <span key={f.cle} title={`${f.nom} : ${c.clauses[f.cle]}`} className="h-1.5 rounded-full" style={{ width: Math.max(8, c.clauses[f.cle] * 5), background: f.couleur }} />
