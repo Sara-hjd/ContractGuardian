@@ -156,7 +156,7 @@ docker exec -i cg-postgres psql -U cg -d contractguardian < db/init/006_comptes.
 PYTHONPATH=src python -m cg.comptes.creer_comptes secrets
 PYTHONPATH=src python -m cg.comptes.creer_comptes admin
 PYTHONPATH=src python -m cg.comptes.creer_comptes demo
-PYTHONPATH=src python -m cg.comptes.creer_comptes attribuer analyste.demo
+PYTHONPATH=src python -m cg.comptes.creer_comptes attribuer analyste
 ```
 
 **2. Scénario** (contrat de **validation** CUAD ou contrat public hors CUAD ; **jamais** un contrat de test) :
@@ -181,16 +181,16 @@ pas d'avis juridique ; pages scannées non lues ; alertes expérimentales ; cert
 
 ### Démonstration par rôle (D-036, ≈ 3 minutes chacun)
 
-Comptes de démonstration : `analyste.demo`, `relecteur.demo`, `admin.demo` ; mots de passe dans `.env`
+Comptes de démonstration : `analyste`, `relecteur`, `admin.demo` (et l'administrateur `sara`) ; mots de passe dans `.env`
 (`CG_DEMO_…_MOT_DE_PASSE`). L'API vérifie les droits sur chaque route ; l'interface masque seulement les boutons.
 
 | Rôle | Parcours | Ce qu'on montre |
 |---|---|---|
 | **Analyste** | Se connecter → ouvrir *QT Imaging — NXC · Distribution (V1)* → Clauses → marquer une clause « À vérifier » → Questions → Exporter → Historique | Ne voit que **ses** contrats ; « Vérifié » et « Rejeté » sont **désactivés** (réservés au relecteur) ; l'historique indique qui a fait quoi |
-| **Relecteur** | Se connecter → filtre **Équipe / Mes contrats** → même contrat (« importé par analyste.demo ») → passer la clause à « Vérifié » → Alertes : « Rejeté » → Historique | Contrats de l'**équipe** ; trois statuts ; **décisions de revue** tracées (qui, quand, ancien → nouveau statut) |
+| **Relecteur** | Se connecter → filtre **Équipe / Mes contrats** → même contrat (« importé par analyste ») → passer la clause à « Vérifié » → Alertes : « Rejeté » → Historique | Contrats de l'**équipe** ; trois statuts ; **décisions de revue** tracées (qui, quand, ancien → nouveau statut) |
 | **Administrateur** | Se connecter → **Qualité** → **Registre du gel** (« Revérifier maintenant ») → **Utilisation** → **Utilisateurs** (créer un compte : mot de passe provisoire affiché une fois) → **Journal et santé** | Validation et test côte à côte (**test évalué une seule fois, le 2026-11-30**) ; voyant de conformité en direct ; indicateurs d'usage **non scientifiques** ; aucune question ni citation dans les traces ; aucun accès aux contrats |
 
-Sécurité : mots de passe argon2id, cookie de session HttpOnly, expiration après 30 min d'inactivité (8 h au plus),
+Sécurité : mots de passe argon2id (10 caractères minimum), cookie de session HttpOnly, expiration après 30 min d'inactivité (8 h au plus),
 blocage 15 min après 5 échecs ; un analyste qui demande le contrat d'un autre reçoit « introuvable » (404).
 
 ## Résultats

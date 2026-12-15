@@ -8,7 +8,7 @@ et gourmand en mémoire : essayer des milliards de mots de passe sur une base vo
 from argon2 import PasswordHasher
 from argon2.exceptions import InvalidHashError, VerificationError, VerifyMismatchError
 
-LONGUEUR_MINIMALE: int = 12
+LONGUEUR_MINIMALE: int = 10  # D-036, amendée par Sara le 2026-12-15 (12 auparavant)
 # Paramètres par défaut d'argon2-cffi (profil recommandé par la RFC 9106) : argon2id, 64 Mio, 3 passes.
 _HACHEUR = PasswordHasher()
 # Empreinte d'un mot de passe jetable : vérifiée quand le nom est inconnu, pour que la réponse prenne

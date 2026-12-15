@@ -17,7 +17,7 @@ test('connexion refusée : message identique, aucun détail', async ({ page }) =
 
 test('analyste : ses contrats, « à vérifier » seulement, pas d’administration', async ({ page }) => {
   await seConnecter(page, 'analyste')
-  await expect(page.getByLabel('Compte connecté')).toContainText('analyste.demo')
+  await expect(page.getByLabel('Compte connecté')).toContainText('analyste')
   await expect(page.getByRole('radiogroup', { name: 'Contrats affichés' })).toHaveCount(0)
   await page.getByRole('button', { name: V1 }).first().click()
   await page.getByRole('tab', { name: 'Clauses' }).click()
@@ -32,7 +32,7 @@ test('analyste : ses contrats, « à vérifier » seulement, pas d’administrat
 test('relecteur : contrats de l’équipe, trois statuts, pas de gestion des comptes', async ({ page }) => {
   await seConnecter(page, 'relecteur')
   await expect(page.getByRole('radiogroup', { name: 'Contrats affichés' })).toBeVisible()
-  await expect(page.getByText('importé par analyste.demo').first()).toBeVisible()
+  await expect(page.getByText('importé par analyste').first()).toBeVisible()
   await page.getByRole('button', { name: V1 }).first().click()
   await page.getByRole('tab', { name: 'Clauses' }).click()
   const revue = page.getByRole('group', { name: 'Statut de revue' }).first()
@@ -54,7 +54,7 @@ test('administrateur : tableau de bord en 5 sections, aucun contenu de contrat',
   await page.getByRole('tab', { name: 'Utilisation' }).click()
   await expect(page.getByText('Indicateurs d’usage, non scientifiques.')).toBeVisible()
   await page.getByRole('tab', { name: 'Utilisateurs' }).click()
-  await expect(page.getByRole('cell', { name: 'analyste.demo' })).toBeVisible()
+  await expect(page.getByRole('cell', { name: 'analyste', exact: true })).toBeVisible()
   await page.getByRole('tab', { name: 'Journal et santé' }).click()
   await expect(page.getByText('Dernières traces')).toBeVisible()
   expect((await page.request.get('/api/contrats')).status()).toBe(403)

@@ -1796,7 +1796,7 @@ montrées (seuils choisis pour ne pas rater de clause ; chaque détection reste 
 - **Comptes en base** (`utilisateurs`) : nom d'utilisateur, rôle, actif, créé le, dernière connexion, dernière
   activité, empreinte du mot de passe. **Données minimales** : pas d'adresse e-mail.
 - **Mots de passe** : **argon2id** (`argon2-cffi` 25.1.0, déjà présent dans le `.venv`, ajouté aux dépendances) ;
-  12 caractères minimum ; jamais stockés ni journalisés en clair.
+  ~~12~~ **10 caractères minimum** (amendement de Sara, 2026-12-15) ; jamais stockés ni journalisés en clair.
 - **Sessions côté serveur** (`sessions`) : jeton aléatoire de 256 bits dans un **cookie HttpOnly, SameSite=Strict** ;
   la base ne garde que son empreinte SHA-256. Expiration : **30 min d'inactivité** et **8 h maximum** ;
   déconnexion = session révoquée ; désactivation ou changement de rôle = toutes ses sessions révoquées.
@@ -1838,3 +1838,10 @@ Playwright : connexion et écran principal de chaque rôle ; lint, build, pytest
 autre ; métadonnées seulement dans les traces vues par l'administrateur ; mots de passe de démonstration générés
 dans `.env`. Corrections de Sara : (1) l'analyste peut marquer « à vérifier » sur ses contrats, seul le relecteur
 passe à « vérifié » ou « rejeté », chaque changement est tracé ; (2) le CV est supprimé de la base et des fichiers.
+
+### Amendement (Sara, 2026-12-15)
+- Longueur minimale des mots de passe ramenée de **12 à 10 caractères**, pour des mots de passe de démonstration
+  choisis par Sara. Les mots de passe restent hachés (argon2id), la connexion reste bloquée après 5 échecs.
+  Limite assumée : des mots de passe courts et prévisibles conviennent à une démonstration locale, pas à un usage réel.
+- Comptes de démonstration renommés `analyste` et `relecteur` (au lieu de `analyste.demo` et `relecteur.demo`) ;
+  l'administrateur de démonstration est `sara`. Mots de passe dans `.env` seulement.
