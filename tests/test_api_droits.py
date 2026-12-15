@@ -227,3 +227,73 @@ def test_changer_son_mot_de_passe(monde) -> None:
     assert ana.post("/auth/mot-de-passe", json={"actuel": MDP, "nouveau": "nouveau-mot-de-passe"}).status_code == 200
     assert ana.get("/auth/moi").status_code == 401  # sessions fermées
     assert TestClient(module.app).post("/auth/connexion", json={"nom": "ana", "mot_de_passe": "nouveau-mot-de-passe"}).status_code == 200
+
+
+# --- Tableau de bord administrateur (étape 3) ---------------------------------------------------------------
+
+ROUTES_ADMIN_LECTURE = ("/admin/qualite", "/admin/gel", "/admin/utilisation", "/admin/traces", "/admin/sante",
+                        "/admin/utilisateurs")
+
+
+@pytest.mark.parametrize("nom", ["ana", "rel"])
+def test_routes_admin_interdites_aux_autres_roles(monde, nom: str) -> None:
+    client = client_de(nom)
+    for chemin in ROUTES_ADMIN_LECTURE:
+        assert client.get(chemin).status_code == 403, chemin
+    assert client.post("/admin/utilisateurs", json={"nom": "intrus", "role": "administrateur"}).status_code == 403
+    assert client.patch(f"/admin/utilisateurs/{monde['ids']['ana']}", json={"role": "administrateur"}).status_code == 403
+    assert client.post(f"/admin/utilisateurs/{monde['ids']['ana']}/mot-de-passe").status_code == 403
+
+
+def test_tableau_de_bord_lisible_par_l_administrateur(monde) -> None:
+    adm = client_de("adm")
+    for chemin in ROUTES_ADMIN_LECTURE:
+        assert adm.get(chemin).status_code == 200, chemin
+    gel = adm.get("/admin/gel").json()
+    assert gel["version"].startswith("D-031") and {m["nom"] for m in gel["modeles"]} >= {"f2-cuad", "f4-nli"}
+    assert "non scientifiques" in adm.get("/admin/utilisation").json()["mention"]
+    qualite = adm.get("/admin/qualite").json()
+    assert "une seule fois" in qualite["mention"] and "2026-11-30" in qualite["mention"]
+    sante = adm.get("/admin/sante").json()["composants"]
+    assert sante["base"]["statut"] == "ok" and sante["api"]["statut"] == "ok"
+
+
+def test_traces_admin_sans_contenu(monde) -> None:
+    services = Services()
+    secret = "What is the secret liability cap of Ana?"
+    services._tracer(monde["base"], monde["contrats"]["ana"], "question_rag", {"question": secret},
+                     [{"segment_id": 1, "extrait": "The cap is ten dollars."}],
+                     {"abstention": False, "citations": [{"extrait": "The cap is ten dollars."}]}, 0.0, monde["ids"]["ana"])
+    reponse = client_de("adm").get("/admin/traces")
+    assert secret not in reponse.text and "ten dollars" not in reponse.text and "contrat-ana" not in reponse.text
+    trace = reponse.json()["executions"][0]
+    assert trace["par"] == "ana" and trace["type"] == "question_rag" and trace["abstention"] is False
+
+
+def test_gestion_des_comptes(monde) -> None:
+    adm = client_de("adm")
+    r = adm.post("/admin/utilisateurs", json={"nom": "nouvelle", "role": "analyste"})
+    assert r.status_code == 200 and len(r.json()["mot_de_passe_provisoire"]) >= 16
+    provisoire = r.json()["mot_de_passe_provisoire"]
+    assert adm.post("/admin/utilisateurs", json={"nom": "nouvelle", "role": "analyste"}).status_code == 409
+    nouvelle = TestClient(module.app)
+    assert nouvelle.post("/auth/connexion", json={"nom": "nouvelle", "mot_de_passe": provisoire}).status_code == 200
+    uid = r.json()["compte"]["id"]
+    # Passage en relecteur : sa session est fermée, le nouveau rôle s'applique à la reconnexion.
+    assert adm.patch(f"/admin/utilisateurs/{uid}", json={"role": "relecteur"}).json()["compte"]["role"] == "relecteur"
+    assert nouvelle.get("/auth/moi").status_code == 401
+    # Désactivation : connexion refusée.
+    assert adm.patch(f"/admin/utilisateurs/{uid}", json={"actif": False}).status_code == 200
+    assert TestClient(module.app).post("/auth/connexion", json={"nom": "nouvelle", "mot_de_passe": provisoire}).status_code == 401
+    # Garde-fous.
+    assert adm.patch(f"/admin/utilisateurs/{monde['ids']['adm']}", json={"actif": False}).status_code == 409
+    assert adm.patch("/admin/utilisateurs/999999", json={"actif": False}).status_code == 404
+    comptes = adm.get("/admin/utilisateurs").json()["utilisateurs"]
+    assert all("mot_de_passe" not in c for c in comptes) and {c["nom"] for c in comptes} >= {"ana", "nouvelle"}
+
+
+def test_reinitialiser_un_mot_de_passe(monde) -> None:
+    adm, ana = client_de("adm"), client_de("ana")
+    provisoire = adm.post(f"/admin/utilisateurs/{monde['ids']['ana']}/mot-de-passe").json()["mot_de_passe_provisoire"]
+    assert ana.get("/auth/moi").status_code == 401
+    assert TestClient(module.app).post("/auth/connexion", json={"nom": "ana", "mot_de_passe": provisoire}).status_code == 200

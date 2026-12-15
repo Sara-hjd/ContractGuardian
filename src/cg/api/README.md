@@ -29,6 +29,12 @@ routes) ; seules `GET /sante` et `POST /auth/connexion` sont publiques. Session 
 | `GET /contrats/{id}/revues/historique` | analyste, relecteur : qui, quand, ancien et nouveau statut |
 | `/admin/…` | administrateur seulement (tableau de bord, comptes, traces sans contenu) |
 
+Tableau de bord (`admin.py`, données dans `tableau_de_bord.py`, **lecture seule**) : `GET /admin/qualite`
+(résultats enregistrés de validation et de test, méthodes, calibration, courbes MLflow), `GET /admin/gel`
+(registre D-031, empreintes vérifiées en direct), `GET /admin/utilisation` (indicateurs d'usage, non
+scientifiques), `GET /admin/traces` (métadonnées), `GET /admin/sante` (base, API, Ollama),
+`GET|POST /admin/utilisateurs`, `PATCH /admin/utilisateurs/{id}`, `POST /admin/utilisateurs/{id}/mot-de-passe`.
+
 ## Lancer
 
 ```bash

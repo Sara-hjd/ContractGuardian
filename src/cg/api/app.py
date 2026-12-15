@@ -19,6 +19,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
 
 from cg import config, gel
+from cg.api.admin import routeur as routeur_admin
 from cg.api.securite import COOKIE_SECURISE, Utilisateur, connexion, exiger, maintenant, verifier_origine
 from cg.api.services import AVERTISSEMENT, COULEURS_FAMILLES, LIMITES, Services
 from cg.comptes import depot, droits, mots_de_passe
@@ -32,6 +33,7 @@ app = FastAPI(title="ContractGuardian", version="0.1.0",
 app.add_middleware(CORSMiddleware, allow_origins=["http://localhost:5173", "http://127.0.0.1:5173"],
                    allow_methods=["*"], allow_headers=["*"])
 _services = Services()
+app.include_router(routeur_admin)  # D-036 : tableau de bord, comptes, traces (administrateur)
 
 
 def services() -> Services:
