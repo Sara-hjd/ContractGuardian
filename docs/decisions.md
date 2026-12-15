@@ -1845,3 +1845,7 @@ passe à « vérifié » ou « rejeté », chaque changement est tracé ; (2) le
   Limite assumée : des mots de passe courts et prévisibles conviennent à une démonstration locale, pas à un usage réel.
 - Comptes de démonstration renommés `analyste` et `relecteur` (au lieu de `analyste.demo` et `relecteur.demo`) ;
   l'administrateur de démonstration est `sara`. Mots de passe dans `.env` seulement.
+- **Pas de blocage de 15 minutes pour les comptes administrateur** (Sara, 2026-12-15) : après 5 échecs, un analyste
+  ou un relecteur reste bloqué 15 minutes ; un administrateur peut réessayer tout de suite. Ses échecs restent
+  enregistrés (`tentatives_connexion`). Limite assumée : le compte le plus puissant n'est plus protégé contre les
+  essais répétés de mots de passe ; acceptable en local, à rétablir avant tout déploiement réel.

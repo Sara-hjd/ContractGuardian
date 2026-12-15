@@ -10,7 +10,7 @@ chaque route ; l'interface ne fait que masquer ce que l'API refuserait.
 | `droits.py` | Rôles et règles : qui lit quel contrat, qui donne quel statut de revue. |
 | `mots_de_passe.py` | Empreinte argon2id ; 10 caractères minimum ; vérification à durée constante. |
 | `sessions.py` | Jeton aléatoire (cookie HttpOnly), empreinte SHA-256 en base ; expiration : 30 min d'inactivité, 8 h au plus. |
-| `authentification.py` | Connexion : 5 échecs en 15 min → blocage ; message identique quel que soit le motif. |
+| `authentification.py` | Connexion : 5 échecs en 15 min → blocage (sauf administrateur, amendement de D-036) ; message identique quel que soit le motif. |
 | `depot.py` | Requêtes SQL : comptes, sessions, tentatives de connexion. |
 | `creer_comptes.py` | Commande : mots de passe dans `.env`, premier administrateur, comptes de démonstration, contrats existants. |
 
