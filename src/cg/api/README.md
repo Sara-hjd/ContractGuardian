@@ -14,6 +14,27 @@ d'avis juridique) et **chaque citation porte sa page et ses positions** (règle 
 | `GET /contrats/{id}/alertes` | Points à vérifier entre clauses — **expérimental** | F3 (D-018) |
 | `POST /contrats/{id}/nli` | `{"hypothese"}` : implique / contredit / non mentionné + évidences | F4 (D-014) |
 
+## Comptes et droits (D-036)
+
+`securite.py` : chaque route déclare `exiger(rôles…)` (test : `tests/test_api_droits.py` parcourt toutes les
+routes) ; seules `GET /sante` et `POST /auth/connexion` sont publiques. Session dans un cookie HttpOnly
+`cg_session` (SameSite=Strict) ; 401 = pas de session ou session expirée, 403 = rôle insuffisant ou origine
+étrangère, 404 = contrat d'un autre compte (on ne révèle pas son existence).
+
+| Route | Rôles |
+|---|---|
+| `POST /auth/connexion`, `POST /auth/deconnexion`, `GET /auth/moi`, `POST /auth/mot-de-passe` | tous (connexion : public) |
+| `/contrats…`, `/comparaisons`, `/executions/{id}`, `/explications` | analyste (ses contrats), relecteur (équipe) |
+| `POST /contrats/{id}/revues` | analyste : `a_verifier` ; relecteur : les trois statuts ; chaque changement tracé |
+| `GET /contrats/{id}/revues/historique` | analyste, relecteur : qui, quand, ancien et nouveau statut |
+| `/admin/…` | administrateur seulement (tableau de bord, comptes, traces sans contenu) |
+
+Tableau de bord (`admin.py`, données dans `tableau_de_bord.py`, **lecture seule**) : `GET /admin/qualite`
+(résultats enregistrés de validation et de test, méthodes, calibration, courbes MLflow), `GET /admin/gel`
+(registre D-031, empreintes vérifiées en direct), `GET /admin/utilisation` (indicateurs d'usage, non
+scientifiques), `GET /admin/traces` (métadonnées), `GET /admin/sante` (base, API, Ollama),
+`GET|POST /admin/utilisateurs`, `PATCH /admin/utilisateurs/{id}`, `POST /admin/utilisateurs/{id}/mot-de-passe`.
+
 ## Lancer
 
 ```bash

@@ -1,4 +1,8 @@
-"""Tests de l'API (F6) avec de faux services : pas de base, pas de modèle."""
+"""Tests de l'API (F6) avec de faux services : pas de base, pas de modèle.
+
+La session est simulée (analyste n° 1, propriétaire du contrat n° 1) ; les droits eux-mêmes sont testés
+dans ``test_api_droits.py`` avec une vraie base temporaire (D-036).
+"""
 
 import pytest
 
@@ -6,25 +10,27 @@ pytest.importorskip("fastapi")
 from fastapi.testclient import TestClient  # noqa: E402
 
 from cg.api import app as module  # noqa: E402
+from cg.api import securite  # noqa: E402
 
 
 class FauxServices:
     """Remplace la logique de l'application : réponses fixes, sans base ni modèle."""
 
-    def lister_contrats(self, c):
+    def lister_contrats(self, c, utilisateur_id, equipe):
         return [{"id": 1, "titre": "contrat-exemple", "nb_pages": 3, "importe_le": "2026-11-24T10:00:00"}]
 
     def contrat(self, c, contrat_id):
-        return {"id": 1, "titre": "contrat-exemple", "nb_pages": 3, "importe_le": "x"} if contrat_id == 1 else None
+        return ({"id": 1, "titre": "contrat-exemple", "nb_pages": 3, "importe_le": "x", "proprietaire_id": 1}
+                if contrat_id == 1 else None)
 
     def clauses(self, c, contrat_id):
         return [{"famille": "durée", "score": 0.9, "modele": "m", "segment_id": 10, "page": 2,
                  "debut": 100, "fin": 140, "citation": "The term is two years."}]
 
-    def repondre(self, c, contrat_id, question, mode):
+    def repondre(self, c, contrat_id, question, mode, par=None):
         return {"abstention": True, "raison": "le LLM s'abstient", "citations": []}
 
-    def expliquer(self, c, question):
+    def expliquer(self, c, question, par=None):
         return {"abstention": False, "reponse": "A pre-agreed amount.", "mention": "Information générale, pas une lecture du contrat.",
                 "explications": [{"source": "Liquidated damages", "licence": "CC BY-SA 4.0", "attribution": "Wikipedia contributors…"}]}
 
@@ -33,6 +39,7 @@ class FauxServices:
 def client():
     module.app.dependency_overrides[module.services] = lambda: FauxServices()
     module.app.dependency_overrides[module.connexion] = lambda: None
+    module.app.dependency_overrides[securite.session_courante] = lambda: securite.Utilisateur(1, "ana", "analyste")
     yield TestClient(module.app)
     module.app.dependency_overrides.clear()
 

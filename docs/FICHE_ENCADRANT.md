@@ -131,6 +131,20 @@ surligné et interactif, clauses, alertes, questions en conversation, hypothèse
 historique avec traces), bandeau permanent « pas un avis juridique », tests d'interface automatiques.
 Aucun modèle ni seuil modifié (gel D-031).
 
+## Sessions par profil d'utilisateur (2026-12-15, D-036)
+
+Demande de l'encadrant : trois rôles, droits vérifiés par l'API sur **chaque** route.
+- **Analyste** : ses contrats seulement (un autre contrat répond « introuvable ») ; marque « à vérifier ».
+- **Relecteur** : contrats de l'équipe ; passe une clause ou une alerte à « vérifié » ou « rejeté » ; chaque
+  changement est tracé (qui, quand, ancien et nouveau statut).
+- **Administrateur** : tableau de bord en 5 sections (qualité des modèles, registre du gel, utilisation,
+  utilisateurs, journal et santé) ; **aucun accès au contenu des contrats** ; les traces ne montrent que des
+  métadonnées.
+- Sécurité : mots de passe argon2id, cookie de session HttpOnly, expiration (30 min d'inactivité, 8 h au plus),
+  blocage après 5 échecs ; aucun mot de passe dans le dépôt.
+- Le tableau de bord **affiche** les résultats enregistrés : le test reste évalué une seule fois (2026-11-30).
+- Contrôles : 118 tests Python (dont 45 sur les comptes et les droits), 9 tests d'interface ; gel D-031 respecté.
+
 ## Évaluation finale sur le test (exécution unique, 2026-11-30, D-033 signée)
 
 | Fonctionnalité | Validation | **Test** (IC 95 %) |
