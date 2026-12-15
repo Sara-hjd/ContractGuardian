@@ -1,8 +1,10 @@
 // Tests de l'interface sur le contrat QT Imaging (V1) : affichage des clauses, clic vers la page, abstention.
+// D-036 : connexion avec le compte de démonstration « analyste » (mot de passe lu dans .env).
 import { expect, test } from '@playwright/test'
+import { seConnecter } from './comptes.mjs'
 
 async function ouvrirContrat(page) {
-  await page.goto('/')
+  await seConnecter(page, 'analyste')
   await page.getByRole('button', { name: /QT Imaging — NXC · Distribution \(V1\)/ }).first().click()
   await expect(page.getByRole('tab', { name: 'Synthèse' })).toHaveAttribute('aria-selected', 'true')
 }
