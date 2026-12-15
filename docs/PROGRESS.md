@@ -73,6 +73,68 @@ Un bilan hebdomadaire est rédigé pour l'encadrant.
 
 ## Séances
 
+## 2026-12-15 — Séance 7 : sessions par profil d'utilisateur et tableau de bord administrateur (D-036)
+
+- **Qui** : Sara-hjd (décision D-036, demande de l'encadrant)
+- **Branche** : `feat/sessions-roles`
+- **Objectif** : trois rôles (analyste, relecteur, administrateur), droits vérifiés par l'API, tableau de bord.
+
+### Fait
+- **D-036 acceptée** (rôles et droits), avec deux corrections de Sara : l'analyste marque « à vérifier » sur ses
+  contrats, seul le relecteur passe à « vérifié » ou « rejeté » ; le CV (n° 636, réimporté le 2026-12-01) est
+  supprimé de la base et de `data/imports/`.
+- **Base** : comptes, sessions, tentatives de connexion, historique des revues ; propriétaire de chaque contrat.
+- **Sécurité** : mots de passe argon2id ; jeton de session dans un cookie HttpOnly (la base ne garde que son
+  empreinte) ; expiration (30 min d'inactivité, 8 h au plus) ; blocage après 5 échecs ; **rôle exigé sur chaque
+  route** (23 routes, 2 publiques) ; contrat d'un autre = 404 ; aucun mot de passe dans le dépôt (`.env`).
+- **Tableau de bord** (5 sections) : qualité des modèles (résultats enregistrés, test évalué une seule fois),
+  registre du gel (voyant vérifié en direct), utilisation (non scientifique), utilisateurs, journal et santé.
+- **Contrôles** : pytest 118 (dont `test_gel.py`, 20 tests des comptes, 25 tests de droits) ; lint ; build ;
+  Playwright 9 ; captures des 16 écrans (`docs/captures/`, local).
+
+### Avancement
+
+| Fonctionnalité | Statut | Commentaire |
+|---|---|---|
+| F1 Ingestion PDF et provenance | Terminé | inchangé |
+| F2 Extraction de clauses | Terminé (figé, évalué sur le test) | inchangé |
+| F3 Comparaison de paires de clauses | En cours | annotation humaine (Sara et Ilyas) à faire ; revues des alertes tracées |
+| F4 NLI (ContractNLI) | Terminé (figé, évalué sur le test) | inchangé |
+| F5 Recherche hybride et RAG avec abstention | Terminé (figé, évalué sur le test) | 25 questions humaines à annoter |
+| F6 Interface analyste | Terminé | + connexion, rôles, tableau de bord administrateur |
+| F7 Traçabilité | Terminé | + compte de chaque exécution, historique des revues |
+
+- **Étape du planning** : séance 7 terminée ; reste : annotations F3 et F5 (Sara et Ilyas), rapport.
+
+### Ce que j'ai compris
+- **Authentifier puis autoriser** : se connecter prouve *qui* on est (authentification) ; les rôles disent *ce
+  qu'on a le droit de faire* (autorisation). Les deux sont vérifiés par l'API à chaque requête : cacher un bouton
+  dans l'interface ne protège rien, car n'importe qui peut appeler l'API directement.
+- **Hacher un mot de passe** : la base garde une empreinte argon2id, impossible à inverser ; à la connexion, on
+  recalcule et on compare. argon2 est volontairement lent : essayer des milliards de mots de passe coûte trop cher.
+- **Une session** : après la connexion, le navigateur reçoit un jeton aléatoire dans un cookie *HttpOnly* (le
+  JavaScript ne peut pas le lire) et le renvoie à chaque requête ; la base n'en garde que l'empreinte. La session
+  meurt après 30 min sans activité, après 8 h, ou à la déconnexion.
+- **Répondre 404 plutôt que 403** : pour un contrat d'un autre, « introuvable » ne révèle même pas qu'il existe.
+- **Un tableau de bord qui n'invente rien** : il lit les résultats déjà enregistrés (le test reste évalué une seule
+  fois) ; les indicateurs d'usage décrivent l'utilisation, pas la qualité des modèles.
+- **Tester les droits** : un test parcourt toutes les routes et échoue si l'une d'elles n'exige pas de rôle ;
+  d'autres tests utilisent une base temporaire, créée puis supprimée, pour ne jamais toucher la vraie base.
+- *Relu par Sara : à faire*
+
+### Problèmes et solutions
+- Le CV supprimé le 2026-11-30 (n° 461) avait été réimporté le 2026-12-01 (n° 636) : supprimé avec ses 14 traces.
+- Graphiques : texte agrandi avec la largeur de l'écran → dessin à l'échelle réelle (largeur mesurée).
+- Serveur de l'interface lancé avant la création du dossier `admin/` : classes de style absentes → serveur relancé.
+
+### Décisions
+- D-036 (acceptée par Sara le 2026-12-15).
+
+### Prochaine étape
+- Annotations humaines F3 (47 paires) et F5 (25 questions) par Sara et Ilyas ; plan du rapport.
+
+---
+
 ## 2026-11-30 — Séance 6 (mode sans limite) : l'interface au niveau du backend (D-035)
 
 ### Fait

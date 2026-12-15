@@ -15,12 +15,12 @@ Projet de fin d'année (PFA), EMSI.
 | ID | Fonctionnalité | Description | Statut |
 |---|---|---|---|
 | F1 | Ingestion PDF et provenance | Lire un contrat PDF et le découper en segments, chacun avec sa page et ses positions. | Fait (PyMuPDF par blocs ; page, positions, **section, statut d'extraction, rectangles** ; base PostgreSQL + pgvector ; OCR = extension non prévue) |
-| F2 | Extraction de clauses | Repérer les clauses (durée, résiliation, responsabilité, confidentialité) : d'abord une baseline classique, puis un modèle Transformer. | Modèles figés (D-031) : baselines mots-clés, BM25 et TF-IDF, Transformer ; calibration ; évaluation finale sur le test à faire |
+| F2 | Extraction de clauses | Repérer les clauses (durée, résiliation, responsabilité, confidentialité) : d'abord une baseline classique, puis un modèle Transformer. | Modèles figés (D-031) : baselines mots-clés, BM25 et TF-IDF, Transformer ; calibration ; **évalué sur le test** (2026-11-30, D-033) |
 | F3 | Comparaison de paires de clauses | Comparer deux clauses pour signaler, avec prudence, une incohérence possible. | En cours (47 paires et grille prêtes, annotation par Sara et Ilyas ; règle d'alerte v1 figée) |
-| F4 | NLI | Inférence en langage naturel (implication / contradiction / neutre), évaluée sur ContractNLI. | Modèle figé (D-031) : Transformer sur paires, dev ; calibré ; test final à faire |
+| F4 | NLI | Inférence en langage naturel (implication / contradiction / neutre), évaluée sur ContractNLI. | Modèle figé (D-031) : Transformer sur paires, dev ; calibré ; **évalué sur le test** (2026-11-30, D-033) |
 | F5 | Recherche hybride et RAG avec abstention | Recherche par mots-clés + recherche vectorielle, puis réponse citant le texte exact, ou abstention. | En cours (vrai BM25 + embeddings ; seuil d'abstention réglé sur le train ; corpus explicatif de 18 sources indexé à part ; fidélité mesurée automatiquement, annotation humaine à faire) |
-| F6 | Interface analyste | Interface web (React) pour importer un contrat, consulter les clauses et poser des questions. | Fait (import, clauses, **PDF surligné par famille**, questions en deux modes, alertes, hypothèse NLI, **revue « à vérifier »**, **export PDF/JSON**, **comparaison V1/V2**, limites affichées) |
-| F7 | Traçabilité | Chaque sortie renvoie au segment source (page, positions) ; chaque expérience est suivie dans MLflow. | Fait (chaque réponse, alerte, hypothèse et comparaison enregistrée avec versions des modèles, paramètres, passages récupérés et statut de revue ; MLflow complet) |
+| F6 | Interface analyste | Interface web (React) pour importer un contrat, consulter les clauses et poser des questions. | Fait (import, clauses, **PDF surligné par famille**, questions en deux modes, alertes, hypothèse NLI, **revue « à vérifier »**, **export PDF/JSON**, **comparaison V1/V2**, limites affichées ; **sessions par rôle et tableau de bord administrateur**, D-036) |
+| F7 | Traçabilité | Chaque sortie renvoie au segment source (page, positions) ; chaque expérience est suivie dans MLflow. | Fait (chaque réponse, alerte, hypothèse et comparaison enregistrée avec versions des modèles, paramètres, passages récupérés et statut de revue ; MLflow complet ; **compte de chaque exécution, revues tracées : qui, quand, ancien et nouveau statut**, D-036) |
 
 ## Architecture (prévue)
 
@@ -130,7 +130,7 @@ côte, mots changés surlignés), **Historique** (traces).
 ```bash
 cd frontend
 npm run lint && npm run build        # contrôle du code et construction
-npm run test:e2e                     # 3 tests d'interface (Playwright, navigateur Microsoft Edge)
+npm run test:e2e                     # 9 tests d'interface (Playwright, navigateur Microsoft Edge), dont les 3 rôles
 npm run captures                     # captures de chaque écran → docs/captures/ (gardé en local)
 ```
 
@@ -146,6 +146,18 @@ cd frontend && npm run dev                                       # interface : h
 
 Contrôle : `curl -s localhost:8000/sante` doit afficher `"statut":"ok"`, le gel `D-031` et cinq modèles
 `"conforme"`.
+
+**Comptes (D-036), une seule fois** : schéma des comptes, mots de passe tirés au hasard dans `.env` (jamais
+affichés ni commités), premier administrateur (`CG_ADMIN_NOM`), un compte de démonstration par rôle, et les
+contrats déjà importés attribués à l'analyste de démonstration :
+
+```bash
+docker exec -i cg-postgres psql -U cg -d contractguardian < db/init/006_comptes.sql
+PYTHONPATH=src python -m cg.comptes.creer_comptes secrets
+PYTHONPATH=src python -m cg.comptes.creer_comptes admin
+PYTHONPATH=src python -m cg.comptes.creer_comptes demo
+PYTHONPATH=src python -m cg.comptes.creer_comptes attribuer analyste.demo
+```
 
 **2. Scénario** (contrat de **validation** CUAD ou contrat public hors CUAD ; **jamais** un contrat de test) :
 
@@ -166,6 +178,20 @@ Contrôle : `curl -s localhost:8000/sante` doit afficher `"statut":"ok"`, le gel
 
 **3. Limites à dire** (affichées sous l'avertissement) : contrats en anglais, droit commercial général,
 pas d'avis juridique ; pages scannées non lues ; alertes expérimentales ; certitude indicative.
+
+### Démonstration par rôle (D-036, ≈ 3 minutes chacun)
+
+Comptes de démonstration : `analyste.demo`, `relecteur.demo`, `admin.demo` ; mots de passe dans `.env`
+(`CG_DEMO_…_MOT_DE_PASSE`). L'API vérifie les droits sur chaque route ; l'interface masque seulement les boutons.
+
+| Rôle | Parcours | Ce qu'on montre |
+|---|---|---|
+| **Analyste** | Se connecter → ouvrir *QT Imaging — NXC · Distribution (V1)* → Clauses → marquer une clause « À vérifier » → Questions → Exporter → Historique | Ne voit que **ses** contrats ; « Vérifié » et « Rejeté » sont **désactivés** (réservés au relecteur) ; l'historique indique qui a fait quoi |
+| **Relecteur** | Se connecter → filtre **Équipe / Mes contrats** → même contrat (« importé par analyste.demo ») → passer la clause à « Vérifié » → Alertes : « Rejeté » → Historique | Contrats de l'**équipe** ; trois statuts ; **décisions de revue** tracées (qui, quand, ancien → nouveau statut) |
+| **Administrateur** | Se connecter → **Qualité** → **Registre du gel** (« Revérifier maintenant ») → **Utilisation** → **Utilisateurs** (créer un compte : mot de passe provisoire affiché une fois) → **Journal et santé** | Validation et test côte à côte (**test évalué une seule fois, le 2026-11-30**) ; voyant de conformité en direct ; indicateurs d'usage **non scientifiques** ; aucune question ni citation dans les traces ; aucun accès aux contrats |
+
+Sécurité : mots de passe argon2id, cookie de session HttpOnly, expiration après 30 min d'inactivité (8 h au plus),
+blocage 15 min après 5 échecs ; un analyste qui demande le contrat d'un autre reçoit « introuvable » (404).
 
 ## Résultats
 
