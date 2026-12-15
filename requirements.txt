@@ -46,5 +46,8 @@ fastapi==0.165.0
 uvicorn==0.54.0
 python-multipart==0.0.34
 
+# Comptes (D-036) : empreinte des mots de passe avec argon2id (déjà présent via jupyter_server ; déclaré ici).
+argon2-cffi==25.1.0
+
 # Corpus explicatif (F5, D-023) : lecture des pages HTML (GOV.UK, FAR) en texte.
 beautifulsoup4==4.15.0

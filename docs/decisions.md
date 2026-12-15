@@ -1760,3 +1760,81 @@ montrées (seuils choisis pour ne pas rater de clause ; chaque détection reste 
 ### Décision
 **Acceptée** (Sara, 2026-11-30) : direction A et outils listés. Les **valeurs** des libellés de certitude
 (60 % et 30 %) sont **proposées** et restent **à confirmer par Sara** (affichage seulement).
+
+---
+
+## D-036 — Sessions par profil d'utilisateur : rôles, droits et tableau de bord administrateur
+
+- **Date** : 2026-12-15
+- **Statut** : **Acceptée (Sara, 2026-12-15)**, avec deux corrections (revue par l'analyste ; suppression du CV)
+- **Origine** : demande de l'encadrant ; remplace le point 5 (authentification) de la séance précédente.
+- **Portée** : application seulement (API, base, interface). **Aucun modèle, aucun seuil** n'est concerné
+  (gel D-031 ; `tests/test_gel.py` doit passer). Le tableau de bord **affiche** des résultats déjà enregistrés
+  (MLflow, `docs/analyses/test_final.md` et `data/processed/evaluation_finale_{val,test}.json`, registre `cg.gel`) ;
+  il ne recalcule **rien** sur le test.
+
+### Rôles et droits (vérifiés par l'API sur chaque route)
+| Action | Analyste | Relecteur | Administrateur |
+|---|---|---|---|
+| Importer un contrat | ✅ (il en devient propriétaire) | ✅ | ❌ |
+| Voir un contrat : document, clauses, alertes, questions, hypothèse, historique, export | ses contrats | ses contrats **et ceux de l'équipe** | ❌ (aucun contenu de contrat) |
+| Comparer deux versions | si les deux contrats lui sont accessibles | idem | ❌ |
+| Expliquer un terme (corpus explicatif) | ✅ | ✅ | ❌ |
+| Marquer une clause ou une alerte « à vérifier » | ✅ sur ses contrats | ✅ | ❌ |
+| Passer une clause ou une alerte à « vérifié » ou « rejeté » | ❌ | ✅ (ses contrats et ceux de l'équipe) | ❌ |
+| Tableau de bord, comptes, traces | ❌ | ❌ | ✅ |
+| Changer son propre mot de passe | ✅ | ✅ | ✅ |
+
+- **Équipe** : une seule équipe par installation (tous les comptes). Limite assumée, notée dans les limites.
+- **Contrat d'un autre** : l'API répond **404** (« introuvable »), pas 403, pour ne pas révéler son existence.
+- **Administrateur et traces** : il voit les **métadonnées** des traces (date, compte, type, n° de contrat,
+  durée, abstention, versions des modèles), **jamais** la question, les passages ni les citations.
+- Garde-fous : un administrateur ne peut ni se désactiver ni retirer son propre rôle ; il reste toujours au moins
+  un administrateur actif.
+
+### Authentification et sécurité
+- **Comptes en base** (`utilisateurs`) : nom d'utilisateur, rôle, actif, créé le, dernière connexion, dernière
+  activité, empreinte du mot de passe. **Données minimales** : pas d'adresse e-mail.
+- **Mots de passe** : **argon2id** (`argon2-cffi` 25.1.0, déjà présent dans le `.venv`, ajouté aux dépendances) ;
+  12 caractères minimum ; jamais stockés ni journalisés en clair.
+- **Sessions côté serveur** (`sessions`) : jeton aléatoire de 256 bits dans un **cookie HttpOnly, SameSite=Strict** ;
+  la base ne garde que son empreinte SHA-256. Expiration : **30 min d'inactivité** et **8 h maximum** ;
+  déconnexion = session révoquée ; désactivation ou changement de rôle = toutes ses sessions révoquées.
+  Requêtes qui modifient : en-tête `Origin` vérifié (défense contre la falsification de requête).
+- **Limite de tentatives** (`tentatives_connexion`) : 5 échecs en 15 min pour un nom (ou 20 pour une adresse)
+  → blocage 15 min (HTTP 429). Message d'erreur identique que le nom existe ou non.
+- **Aucun mot de passe dans le dépôt** : premier administrateur et comptes de démonstration créés par une commande
+  (`python -m cg.comptes.creer_comptes`), mots de passe lus dans `.env` (clés vides dans `.env.example`).
+- **Traçabilité des revues** (cahier des charges F6) : **chaque changement de statut** est ajouté à la table
+  `decisions_revue` (ajout seul : qui, quand, cible, **ancien et nouveau statut**, note) ; la table `revues` garde
+  le statut courant. Les exports (JSON, PDF) sont ajoutés aux traces (type `export`, sans contenu).
+- **Contrats existants** : les contrats déjà importés sont attribués au **compte analyste de démonstration** ;
+  les contrats CUAD restent hors de l'application. Le CV de Sara (n° 636, donnée personnelle, réimporté le
+  2026-12-01 après la suppression du n° 461 le 2026-11-30) est **supprimé** de la base avec ses 14 traces et son
+  PDF de `data/imports/` (2026-12-15) ; absent de tout fichier commité.
+
+### Tableau de bord administrateur (5 sections)
+1. **Qualité des modèles** : validation et test côte à côte avec IC à 95 %, comparaison des méthodes
+   (mots-clés, BM25, TF-IDF, modèle retenu), calibration (ECE, Brier), courbes d'entraînement (MLflow) ;
+   mention « test évalué une seule fois le 2026-11-30 (D-033) ».
+2. **Registre du gel** : modèles, rôles, empreintes, seuils, paramètres du RAG ; voyant de conformité recalculé
+   à la demande (empreintes des fichiers de `models/`).
+3. **Utilisation** : contrats importés, questions, exports, taux d'abstention, temps de réponse moyen, revues
+   (% validées / rejetées) — étiqueté « **indicateurs d'usage, non scientifiques** ».
+4. **Utilisateurs** : liste (nom, rôle, dernière activité), création, désactivation, changement de rôle,
+   réinitialisation du mot de passe ; « connecté » = session active avec activité depuis moins de 15 min.
+5. **Journal et santé** : dernières traces (métadonnées), état de la base, de l'API et d'Ollama.
+Graphiques en SVG écrits à la main (pas de nouvelle bibliothèque), palette vérifiée avec le validateur « dataviz ».
+
+### Tests exigés
+Analyste → contrat d'un autre : 404 ; analyste → « vérifié » ou « rejeté » : 403, « à vérifier » sur son contrat :
+accepté et tracé (ancien et nouveau statut) ; analyste → route d'administration : 403 ; relecteur → gestion des
+comptes : 403 ; session expirée (inactivité ou durée maximale) : 401 ; blocage après 5 échecs : 429 ;
+**chaque route** de l'API exige un rôle, sauf `/sante` et `/auth/connexion` (test qui parcourt toutes les routes).
+Playwright : connexion et écran principal de chaque rôle ; lint, build, pytest et `test_gel.py` au vert.
+
+### Décision
+**Acceptée** (Sara, 2026-12-15). Points validés tels que proposés : une seule équipe ; 404 pour le contrat d'un
+autre ; métadonnées seulement dans les traces vues par l'administrateur ; mots de passe de démonstration générés
+dans `.env`. Corrections de Sara : (1) l'analyste peut marquer « à vérifier » sur ses contrats, seul le relecteur
+passe à « vérifié » ou « rejeté », chaque changement est tracé ; (2) le CV est supprimé de la base et des fichiers.
