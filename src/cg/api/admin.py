@@ -1,4 +1,4 @@
-"""Routes du tableau de bord administrateur (D-036) : qualité, gel, utilisation, comptes, traces, santé.
+"""Routes du tableau de bord administrateur (D-036, D-037) : fonctionnalités et métriques, qualité, gel, utilisation, comptes, traces, santé.
 
 Place dans le projet : toutes ces routes exigent le rôle **administrateur** ; elles n'exposent aucun contenu
 de contrat. Les résultats de modèles sont **lus** (``tableau_de_bord.py``), jamais recalculés.
@@ -10,7 +10,7 @@ import psycopg
 from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import BaseModel, Field
 
-from cg.api import tableau_de_bord
+from cg.api import fiches_fonctionnalites, tableau_de_bord
 from cg.api.securite import Utilisateur, connexion, exiger, maintenant
 from cg.comptes import depot
 from cg.comptes.droits import ADMINISTRATEUR
@@ -42,6 +42,12 @@ def _mot_de_passe_provisoire() -> str:
 def qualite(u: Utilisateur = Depends(ADMIN)) -> dict:
     """Qualité des modèles : validation et test (évalué une seule fois), méthodes, calibration, courbes MLflow."""
     return tableau_de_bord.qualite()
+
+
+@routeur.get("/fonctionnalites")
+def fonctionnalites(u: Utilisateur = Depends(ADMIN), c: psycopg.Connection = Depends(connexion)) -> dict:
+    """Fiches F1 à F7 : métriques selon le référentiel de l'encadrant, résultats lus, essais, conformité (D-037)."""
+    return fiches_fonctionnalites.fonctionnalites(c)
 
 
 @routeur.get("/gel")

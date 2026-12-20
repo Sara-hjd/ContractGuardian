@@ -231,7 +231,7 @@ def test_changer_son_mot_de_passe(monde) -> None:
 
 # --- Tableau de bord administrateur (étape 3) ---------------------------------------------------------------
 
-ROUTES_ADMIN_LECTURE = ("/admin/qualite", "/admin/gel", "/admin/utilisation", "/admin/traces", "/admin/sante",
+ROUTES_ADMIN_LECTURE = ("/admin/qualite", "/admin/fonctionnalites", "/admin/gel", "/admin/utilisation", "/admin/traces", "/admin/sante",
                         "/admin/utilisateurs")
 
 
@@ -256,6 +256,42 @@ def test_tableau_de_bord_lisible_par_l_administrateur(monde) -> None:
     assert "une seule fois" in qualite["mention"] and "2026-11-30" in qualite["mention"]
     sante = adm.get("/admin/sante").json()["composants"]
     assert sante["base"]["statut"] == "ok" and sante["api"]["statut"] == "ok"
+
+
+def test_fonctionnalites_selon_le_referentiel(monde) -> None:
+    """D-037 : 7 fiches, statuts connus, mentions « après coup » et F3 sans qualité mesurée, aucun fichier modifié."""
+    import hashlib
+
+    from cg.api import fiches_fonctionnalites as module_fiches
+    fichiers = sorted(module_fiches.RESULTATS.glob("evaluation_finale_*")) + [module_fiches.tableau_de_bord.MLFLOW]
+    empreinte = lambda: {f.name: hashlib.md5(f.read_bytes()).hexdigest() for f in fichiers if f.exists()}  # noqa: E731
+    avant = empreinte()
+    donnees = client_de("adm").get("/admin/fonctionnalites").json()
+    assert empreinte() == avant  # lecture seule : aucun fichier de résultats touché
+    if not donnees["disponible"]:
+        pytest.skip("résultats de l'évaluation finale absents (fichiers locaux)")
+    fiches = {f["cle"]: f for f in donnees["fiches"]}
+    assert list(fiches) == ["F1", "F2", "F3", "F4", "F5", "F6", "F7"]
+    for f in fiches.values():
+        assert f["metriques"] and f["referentiel"] and f["role"] and f["analogie"]
+        assert {x["statut"] for x in f["metriques"] + f["analyses"]} <= set(donnees["statuts"])
+        assert sum(x["principale"] for x in f["metriques"]) >= 1
+        assert "jamais sur le test" in f["essais"]["mention"]
+    assert donnees["regle"].startswith("Tout calcul fait après le test")
+    assert "Calculé après coup le 2026-12-20" in donnees["mention_apres_coup"]
+    f3 = fiches["F3"]
+    assert "Aucune qualité n'est mesurée" in f3["avertissement"]
+    assert f3["resultats"]["toujours_alerter"] == f3["resultats"]["paires"] == 47 and f3["resultats"]["alertes"] == 41
+    latence = fiches["F5"]["resultats"]["latence"]["test"]
+    assert latence["p50_s"] <= latence["p95_s"] and latence["mention"] == donnees["mention_apres_coup"]
+    assert sum(latence["issues"].values()) == latence["questions"]
+    confusion = next(a for a in fiches["F2"]["analyses"] if a["attendu"] == "Matrice de confusion")
+    assert confusion["statut"] == "non_mesuree" and "Rien n'est relancé" in confusion["commentaire"]
+    assert fiches["F7"]["resultats"]["direct"]["non_tracables"] == 0
+    # Graphiques de l'ancienne section « Qualité » redistribués : indicateurs, calibration et courbes.
+    assert {i["fonction"] for k in ("F2", "F4", "F5") for i in fiches[k]["resultats"]["indicateurs"]} == {"F2", "F4", "F5"}
+    assert fiches["F2"]["resultats"]["calibration"] and fiches["F4"]["resultats"]["calibration"]
+    assert fiches["F2"]["resultats"]["methodes"]
 
 
 def test_traces_admin_sans_contenu(monde) -> None:
