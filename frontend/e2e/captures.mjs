@@ -51,7 +51,14 @@ const ECRANS = {
   historique: async (page) => { await ouvrirContrat(page); await page.getByRole('tab', { name: 'Historique' }).click(); await page.waitForTimeout(1200) },
   // D-036 : relecteur (contrats de l'équipe, revue) et tableau de bord administrateur (5 sections).
   relecteur_alertes: async (page) => { await ouvrirContrat(page); await page.getByRole('tab', { name: 'Alertes' }).click(); await page.waitForTimeout(6000) },
-  admin_qualite: async (page) => admin(page, 'Qualité des modèles', 'Validation et test, côte à côte'),
+  // D-037 : « Fonctionnalités et métriques » remplace « Qualité des modèles » ; une capture par page.
+  admin_fonctionnalites: async (page) => admin(page, 'Fonctionnalités et métriques', 'Chaque fonctionnalité face au référentiel'),
+  ...Object.fromEntries(['F1', 'F2', 'F3', 'F4', 'F5', 'F6', 'F7'].map((f) => [`admin_${f.toLowerCase()}`, async (page) => {
+    await admin(page, 'Fonctionnalités et métriques', 'Chaque fonctionnalité face au référentiel')
+    await page.getByRole('tab', { name: new RegExp(`^${f} · `) }).click()
+    await page.getByText('Essais d’entraînement et meilleur résultat').waitFor({ timeout: 30000 })
+    await page.waitForTimeout(1200)
+  }])),
   admin_gel: async (page) => admin(page, 'Registre du gel', 'Modèles figés'),
   admin_utilisation: async (page) => admin(page, 'Utilisation', 'Activité par jour'),
   admin_utilisateurs: async (page) => admin(page, 'Utilisateurs', 'Créer un compte'),
@@ -82,6 +89,15 @@ for (const nom of demandes) {
   // Playwright fait défiler la page vers l'élément cliqué : on remet la zone principale en haut avant la capture.
   await page.evaluate(() => { document.querySelector('main')?.scrollTo(0, 0); document.querySelector('.overflow-y-auto')?.scrollTo(0, 0) })
   await page.waitForTimeout(600)
+  // Pages longues du tableau de bord (D-037) : fenêtre agrandie à la hauteur réelle du contenu, pour tout montrer.
+  if (nom.startsWith('admin_')) {
+    const hauteur = await page.evaluate(() => {
+      const zone = document.querySelector('.overflow-y-auto')
+      return zone ? zone.scrollHeight + zone.getBoundingClientRect().top : document.body.scrollHeight
+    })
+    await page.setViewportSize({ width: 1440, height: Math.min(Math.max(900, Math.ceil(hauteur) + 24), 9000) })
+    await page.waitForTimeout(800)
+  }
   await page.screenshot({ path: `${SORTIE}${nom}.png` })
   console.log('capture', nom)
 }

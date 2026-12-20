@@ -211,3 +211,35 @@ export function BarreSegmentee({ parts, libelle }) {
     </div>
   )
 }
+
+// Barres horizontales d'une seule série (D-037) : une barre par ligne, nom à gauche, valeur au bout.
+// Une seule série → pas de légende ; la ligne « retenue » est plus foncée et en gras (le nom la désigne aussi).
+export function BarresSimples({ titre, lignes, max = 1, format = (v) => nombre(v, 3), largeurNoms = 210 }) {
+  const ib = useInfoBulle(520)
+  // Marge droite à la mesure de l'étiquette la plus longue : la valeur écrite au bout de la barre n'est jamais coupée.
+  const DROITE = Math.max(56, ...lignes.map((l) => String(l.etiquette ?? format(l.valeur)).length * 7 + 12))
+  const LARGEUR = ib.largeur, GAUCHE = Math.min(largeurNoms, LARGEUR * 0.45), PAS = 28, EP = 14
+  const hauteur = lignes.length * PAS + 8
+  const x = (v) => (Math.max(0, v || 0) / max) * (LARGEUR - GAUCHE - DROITE)
+  return (
+    <div ref={ib.cadre} className="relative">
+      {titre && <p className="mb-1 text-[13px] font-semibold text-nuit">{titre}</p>}
+      <svg width={LARGEUR} height={hauteur} viewBox={`0 0 ${LARGEUR} ${hauteur}`} className="block" role="group" aria-label={titre}>
+        {[0, max / 2, max].map((g) => <line key={g} x1={GAUCHE + x(g)} x2={GAUCHE + x(g)} y1={0} y2={hauteur - 4} stroke={GRILLE} strokeWidth="1" />)}
+        {lignes.map((l, i) => {
+          const y = 4 + i * PAS, longueur = x(l.valeur), rayon = Math.min(4, longueur / 2), couleur = l.accent ? '#14213D' : '#8797B5'
+          const texte = l.etiquette ?? format(l.valeur)
+          return (
+            <g key={l.nom} {...survolable(ib, [{ valeur: texte, nom: l.nom, couleur }], titre || l.nom, `${l.nom} : ${texte}`)}>
+              <rect x={0} y={y - 4} width={LARGEUR} height={PAS} fill="transparent" />
+              <text x={GAUCHE - 8} y={y + EP / 2 + 4} textAnchor="end" fontSize="11.5" fill={l.accent ? '#14213D' : '#5B6475'} fontWeight={l.accent ? 600 : 400}>{l.nom}</text>
+              {longueur > 0 && <path d={`M${GAUCHE},${y} h${longueur - rayon} a${rayon},${rayon} 0 0 1 ${rayon},${rayon} v${EP - 2 * rayon} a${rayon},${rayon} 0 0 1 -${rayon},${rayon} h-${longueur - rayon} z`} fill={couleur} />}
+              <text x={GAUCHE + longueur + 6} y={y + EP / 2 + 4} fontSize="11.5" fill="#14213D" fontWeight={l.accent ? 600 : 400} className="tabular-nums">{texte}</text>
+            </g>
+          )
+        })}
+      </svg>
+      {ib.rendu}
+    </div>
+  )
+}

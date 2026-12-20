@@ -5,8 +5,8 @@ Depuis la racine du projet, avec le .venv et la base démarrée :
 
     PYTHONPATH=src .venv/bin/python -m cg.comptes.creer_comptes secrets      # remplit les mots de passe vides de .env
     PYTHONPATH=src .venv/bin/python -m cg.comptes.creer_comptes admin        # CG_ADMIN_NOM / CG_ADMIN_MOT_DE_PASSE
-    PYTHONPATH=src .venv/bin/python -m cg.comptes.creer_comptes demo         # analyste.demo, relecteur.demo, admin.demo
-    PYTHONPATH=src .venv/bin/python -m cg.comptes.creer_comptes attribuer analyste.demo   # contrats importés sans propriétaire
+    PYTHONPATH=src .venv/bin/python -m cg.comptes.creer_comptes demo         # analyste, relecteur, admin.demo
+    PYTHONPATH=src .venv/bin/python -m cg.comptes.creer_comptes attribuer analyste   # contrats importés sans propriétaire
 """
 
 import argparse
@@ -24,8 +24,8 @@ from cg.stockage.connexion import RACINE, connecter, lire_configuration
 FICHIER_ENV: Path = RACINE / ".env"
 CLE_ADMIN_NOM, CLE_ADMIN_MDP = "CG_ADMIN_NOM", "CG_ADMIN_MOT_DE_PASSE"
 DEMO: dict[str, tuple[str, str]] = {  # nom -> (rôle, clé du mot de passe dans .env)
-    "analyste.demo": (ANALYSTE, "CG_DEMO_ANALYSTE_MOT_DE_PASSE"),
-    "relecteur.demo": (RELECTEUR, "CG_DEMO_RELECTEUR_MOT_DE_PASSE"),
+    "analyste": (ANALYSTE, "CG_DEMO_ANALYSTE_MOT_DE_PASSE"),
+    "relecteur": (RELECTEUR, "CG_DEMO_RELECTEUR_MOT_DE_PASSE"),
     "admin.demo": (ADMINISTRATEUR, "CG_DEMO_ADMIN_MOT_DE_PASSE"),
 }
 CLES_MOTS_DE_PASSE: tuple[str, ...] = (CLE_ADMIN_MDP, *(cle for _, cle in DEMO.values()))
@@ -125,7 +125,7 @@ def main() -> None:
         p = sous.add_parser(nom, help=f"créer les comptes « {nom} » à partir de .env")
         p.add_argument("--reinitialiser", action="store_true", help="remettre le mot de passe de .env si le compte existe")
     p = sous.add_parser("attribuer", help="attribuer les contrats importés sans propriétaire")
-    p.add_argument("nom", help="compte propriétaire (par exemple analyste.demo)")
+    p.add_argument("nom", help="compte propriétaire (par exemple analyste)")
     args = parseur.parse_args()
 
     if args.action == "secrets":

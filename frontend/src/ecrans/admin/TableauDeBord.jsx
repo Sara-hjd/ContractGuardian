@@ -1,17 +1,18 @@
-// Tableau de bord administrateur (D-036), direction A : cinq sections. Il AFFICHE des résultats déjà enregistrés
+// Tableau de bord administrateur (D-036, D-037), direction A : cinq sections ; « Fonctionnalités et métriques »
+// remplace « Qualité des modèles » (D-037). Il AFFICHE des résultats déjà enregistrés
 // (aucun calcul sur le test) et n'accède jamais au contenu des contrats.
 import { useCallback, useEffect, useState } from 'react'
 import { Activity, FlaskConical, HeartPulse, Snowflake, Users } from 'lucide-react'
 import { appeler } from '../../lib/api'
 import { Erreur, Squelette } from '../../components/ui'
-import Qualite from './Qualite'
+import Fonctionnalites from './Fonctionnalites'
 import Gel from './Gel'
 import Utilisation from './Utilisation'
 import Utilisateurs from './Utilisateurs'
 import JournalSante from './JournalSante'
 
 const SECTIONS = [
-  { cle: 'qualite', nom: 'Qualité des modèles', icone: FlaskConical, sources: ['/admin/qualite'] },
+  { cle: 'fonctionnalites', nom: 'Fonctionnalités et métriques', icone: FlaskConical, sources: ['/admin/fonctionnalites'] },
   { cle: 'gel', nom: 'Registre du gel', icone: Snowflake, sources: ['/admin/gel'] },
   { cle: 'utilisation', nom: 'Utilisation', icone: Activity, sources: ['/admin/utilisation'] },
   { cle: 'utilisateurs', nom: 'Utilisateurs', icone: Users, sources: ['/admin/utilisateurs'] },
@@ -19,7 +20,7 @@ const SECTIONS = [
 ]
 
 export default function TableauDeBord() {
-  const [section, setSection] = useState('qualite')
+  const [section, setSection] = useState('fonctionnalites')
   const [donnees, setDonnees] = useState({})
   const [erreur, setErreur] = useState('')
   const [enCours, setEnCours] = useState(false)
@@ -54,7 +55,7 @@ export default function TableauDeBord() {
           {/* Pendant un rechargement, l'écran garde son contenu (opacité réduite) plutôt que de clignoter. */}
           {d && (
             <div className={enCours ? 'opacity-60 transition-opacity' : 'transition-opacity'}>
-              {section === 'qualite' && <Qualite donnees={d[0]} />}
+              {section === 'fonctionnalites' && <Fonctionnalites donnees={d[0]} />}
               {section === 'gel' && <Gel donnees={d[0]} enCours={enCours} onReverifier={() => charger('gel')} />}
               {section === 'utilisation' && <Utilisation donnees={d[0]} />}
               {section === 'utilisateurs' && <Utilisateurs donnees={d[0]} onChange={() => charger('utilisateurs')} />}

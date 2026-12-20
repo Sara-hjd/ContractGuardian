@@ -12,8 +12,8 @@ function lireEnv() {
 
 const env = { ...lireEnv(), ...process.env }
 export const COMPTES = {
-  analyste: { nom: 'analyste.demo', motDePasse: env.CG_DEMO_ANALYSTE_MOT_DE_PASSE },
-  relecteur: { nom: 'relecteur.demo', motDePasse: env.CG_DEMO_RELECTEUR_MOT_DE_PASSE },
+  analyste: { nom: 'analyste', motDePasse: env.CG_DEMO_ANALYSTE_MOT_DE_PASSE },
+  relecteur: { nom: 'relecteur', motDePasse: env.CG_DEMO_RELECTEUR_MOT_DE_PASSE },
   administrateur: { nom: 'admin.demo', motDePasse: env.CG_DEMO_ADMIN_MOT_DE_PASSE },
 }
 

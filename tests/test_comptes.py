@@ -186,3 +186,18 @@ def test_attribuer_les_contrats_existants(base) -> None:
     with base.cursor() as c:
         c.execute("SELECT titre, proprietaire_id FROM contrats ORDER BY titre")
         assert c.fetchall() == [("a", uid), ("b", uid), ("c", None)]
+
+
+def test_administrateur_jamais_bloque(base) -> None:
+    """Amendement de D-036 : un administrateur peut se connecter même après 5 échecs ; ses échecs sont enregistrés."""
+    from cg.comptes import depot
+    from cg.comptes.authentification import ConnexionRefusee, connecter_compte
+
+    depot.creer_utilisateur(base, "adm", "administrateur", MDP)
+    for k in range(7):
+        with pytest.raises(ConnexionRefusee):
+            connecter_compte(base, "adm", "mauvais-mot-de-passe", "10.0.0.1", T0 + timedelta(seconds=k))
+    assert connecter_compte(base, "adm", MDP, "10.0.0.1", T0 + timedelta(seconds=10)).jeton
+    with base.cursor() as c:
+        c.execute("SELECT count(*) FROM tentatives_connexion WHERE nom = 'adm' AND NOT reussie")
+        assert c.fetchone()[0] == 7
