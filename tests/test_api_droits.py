@@ -285,6 +285,7 @@ def test_fonctionnalites_selon_le_referentiel(monde) -> None:
     latence = fiches["F5"]["resultats"]["latence"]["test"]
     assert latence["p50_s"] <= latence["p95_s"] and latence["mention"] == donnees["mention_apres_coup"]
     assert sum(latence["issues"].values()) == latence["questions"]
+    assert all(v is not None for v in fiches["F5"]["resultats"]["fidelite"].values())
     confusion = next(a for a in fiches["F2"]["analyses"] if a["attendu"] == "Matrice de confusion")
     assert confusion["statut"] == "non_mesuree" and "Rien n'est relancé" in confusion["commentaire"]
     assert fiches["F7"]["resultats"]["direct"]["non_tracables"] == 0

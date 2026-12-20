@@ -567,7 +567,7 @@ def _f5(m: dict, q: dict, val: dict, test: dict) -> dict:
     ]
     recherche = {jeu: d["f5"]["recherche"] for jeu, d in (("validation", val), ("test", test))}
     reponses = {jeu: d["f5"]["reponses"] for jeu, d in (("validation", val), ("test", test))}
-    fidelite = {jeu: d["f5"].get("fidelite_elements_critiques") for jeu, d in (("validation", val), ("test", test))}
+    fidelite = {jeu: d["f5"]["reponses"].get("fidelite_elements_critiques") for jeu, d in (("validation", val), ("test", test))}
     return {
         "cle": "F5", "nom": "Questions : recherche et réponse citée (RAG)", "etat": "Terminé (figé, évalué sur le test)",
         "role": ("Répondre à une question sur le contrat en citant exactement un passage, ou s'abstenir s'il n'y a pas de "
@@ -662,7 +662,8 @@ def _f5(m: dict, q: dict, val: dict, test: dict) -> dict:
     }
 
 
-def _f6() -> dict:
+def _f6(latence: dict | None) -> dict:
+    rag = (f"p50 {latence['p50_s']} s · p95 {latence['p95_s']} s".replace(".", ",") if latence else "—")
     return {
         "cle": "F6", "nom": "Interface analyste", "etat": "Terminé",
         "role": ("Rendre l'outil utilisable : importer un PDF, voir les clauses surlignées, poser des questions, tester une "
@@ -700,7 +701,7 @@ def _f6() -> dict:
         ], "temps": [
             {"action": "Importer un PDF de 9 pages (lecture, segments, vecteurs, clauses, contrôle)", "valeur": "≈ 10 à 11 s"},
             {"action": "Question, mode extractif", "valeur": "< 1 s"},
-            {"action": "Question, mode RAG (médiane au test, calculée après coup)", "valeur": "voir F5 : p50 / p95"},
+            {"action": "Question, mode RAG, 200 questions du test (calculée après coup, D-037)", "valeur": rag},
         ], "sources": ["docs/analyses/recette_corpus_personnel.md", "docs/AUDIT_CONFORMITE_2026-11-25.md"]},
         "essais": {"mention": MENTION_ESSAIS, "lignes": [], "lecture": (
             "Pas d'entraînement : l'interface a été choisie parmi 3 directions visuelles maquettées (D-035, direction A).")},
@@ -757,7 +758,7 @@ def fonctionnalites(connexion: psycopg.Connection | None) -> dict:
     q = tableau_de_bord.qualite()
     m = metriques_mlflow()
     direct = tracabilite_en_direct(connexion) if connexion is not None else None
-    fiches = [_f1(m), _f2(m, q), _f3(m), _f4(m, q, val, test), _f5(m, q, val, test), _f6(), _f7(direct)]
+    fiches = [_f1(m), _f2(m, q), _f3(m), _f4(m, q, val, test), _f5(m, q, val, test), _f6(latence_et_issues("test")), _f7(direct)]
     f2v, f2t = val["f2"]["systemes"], test["f2"]["systemes"]
     lat, lat_val = latence_et_issues("test"), latence_et_issues("val")
     def b(nom: str, valeur: float | str | None) -> dict:
