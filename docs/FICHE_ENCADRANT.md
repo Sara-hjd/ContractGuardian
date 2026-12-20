@@ -145,6 +145,26 @@ Demande de l'encadrant : trois rôles, droits vérifiés par l'API sur **chaque*
 - Le tableau de bord **affiche** les résultats enregistrés : le test reste évalué une seule fois (2026-11-30).
 - Contrôles : 118 tests Python (dont 45 sur les comptes et les droits), 9 tests d'interface ; gel D-031 respecté.
 
+## Métriques par fonctionnalité dans le tableau de bord (2026-12-20, D-037)
+
+Demande de l'encadrant : pour chaque fonctionnalité, ses métriques, pourquoi elles sont choisies et les meilleurs
+résultats, selon le « Référentiel d'évaluation » du modèle de rapport (A : Machine Learning ; B : NLP, RAG ; C : application).
+- La section « Qualité des modèles » devient **« Fonctionnalités et métriques »** : vue d'ensemble, puis une page par
+  fonctionnalité (rôle, ligne du référentiel et analogie, métriques avec statut, résultats, essais, conformité, limites).
+- **Correspondances** : F1 → OCR / transcription (exact match : 98,3 % d'alignement) ; F2 → classification binaire
+  déséquilibrée (rappel par annotation, précision, F1, IC, ECE) ; F3 → détection d'anomalies (kappa, précision,
+  rappel : **à faire**, annotations) ; F4 → classification multiclasse (macro-F1) ; F5 → RAG recherche (rappel@k =
+  Hit@k, MRR) et RAG réponse (exactitude équilibrée, abstention correcte, réponses non étayées, fidélité par règle,
+  latence) ; F6, F7 → application (tests réussis, recette, 0 segment non traçable).
+- **Écarts assumés** : pas de CER / WER (pas d'OCR) ; pas d'exactitude ni de ROC-AUC en F2 (97 % de négatifs) ;
+  **matrice de confusion et PR-AUC de F2 non calculables** (scores du test non sauvegardés ; rien n'est relancé) ;
+  pas de nDCG (un seul passage annoté par question) ; pas de « LLM sans recherche » (contraire à la traçabilité).
+- **Règle** : tout calcul fait après le test sur des résultats enregistrés est descriptif, étiqueté, et ne sert à
+  aucun réglage (latence du RAG au test : p50 3,85 s, p95 8,1 s). Essais d'entraînement affichés avec leur jeu
+  (validation, dev ou train), jamais le test.
+- Contrôles : 120 tests Python, 12 tests d'interface, `test_gel.py` au vert ; empreintes des fichiers de résultats
+  identiques avant et après.
+
 ## Évaluation finale sur le test (exécution unique, 2026-11-30, D-033 signée)
 
 | Fonctionnalité | Validation | **Test** (IC 95 %) |

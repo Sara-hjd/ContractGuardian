@@ -73,6 +73,74 @@ Un bilan hebdomadaire est rédigé pour l'encadrant.
 
 ## Séances
 
+## 2026-12-20 — Séance 8 : métriques par fonctionnalité selon le référentiel de l'encadrant (D-037)
+
+- **Qui** : Sara-hjd (demande de l'encadrant ; choix de Sara : remplacer « Qualité des modèles », latence après coup)
+- **Branche** : `feat/admin-metriques` (partie de `feat/comptes-demo-noms`, amendements de D-036 non encore fusionnés)
+- **Objectif** : dans le tableau de bord administrateur, pour chaque fonctionnalité, ses métriques, pourquoi elles
+  sont utilisées et les meilleurs résultats, en suivant le « Référentiel d'évaluation » du modèle de rapport.
+
+### Fait
+- **D-037 acceptée** : section « Fonctionnalités et métriques » (vue d'ensemble + une page par fonctionnalité F1 à F7) ;
+  règle « tout calcul fait après le test sur des résultats enregistrés est descriptif, étiqueté, sans réglage ».
+- **API** : `GET /admin/fonctionnalites` (`src/cg/api/fiches_fonctionnalites.py`), lecture seule des fichiers de
+  l'évaluation finale, de MLflow et de la base ; traçabilité vérifiée en direct sur les contrats importés.
+- **Interface** : 5 blocs par page (référentiel et analogie, métriques et pourquoi, résultats, essais d'entraînement,
+  éléments d'analyse attendus) ; les 4 graphiques de l'ancienne section « Qualité » sont redistribués dans F2, F4, F5.
+- **Calculs après coup** : latence du RAG (test : p50 3,85 s, p95 8,1 s) et issues du RAG (47 réponses vérifiées, 79
+  abstentions du LLM, 50 refus NLI, 24 citations invalides sur 200). Matrice de confusion et PR-AUC de F2 : **non
+  calculables** (scores du test non sauvegardés) ; rien n'a été relancé.
+- **Contrôle complet de la traçabilité** : 117 370 segments, 526 contrats, 0 non traçable.
+- **Contrôles** : pytest 120, `test_gel.py` 2, lint 0 problème, build, Playwright 12 ; empreintes des fichiers de
+  résultats, de `mlflow.db` et des modèles identiques avant et après ; captures F1 à F7 (`docs/captures/`, local).
+
+### Avancement
+
+| Fonctionnalité | Statut | Commentaire |
+|---|---|---|
+| F1 Ingestion PDF et provenance | Terminé | page de métriques (exact match, traçabilité) |
+| F2 Extraction de clauses | Terminé (figé, évalué sur le test) | page de métriques ; matrice de confusion non disponible (expliqué) |
+| F3 Comparaison de paires de clauses | En cours | qualité non mesurée tant que les annotations ne sont pas faites |
+| F4 NLI (ContractNLI) | Terminé (figé, évalué sur le test) | page de métriques |
+| F5 Recherche hybride et RAG avec abstention | Terminé (figé, évalué sur le test) | latence p50 / p95 ; 25 questions humaines à faire |
+| F6 Interface analyste | Terminé | + section « Fonctionnalités et métriques » |
+| F7 Traçabilité | Terminé | contrôle complet daté, contrôle en direct |
+
+- **Étape du planning** : séance 8 terminée ; reste : annotations F3 et F5 (Sara et Ilyas), rapport (chapitre 7).
+
+### Ce que j'ai compris
+- **Une métrique dépend de la tâche, pas du modèle** : on commence par dire quel *type* de problème résout chaque
+  fonctionnalité (F2 = classification binaire déséquilibrée, F4 = classification à 3 classes, F5 = recherche puis
+  génération, F3 = détection d'événements rares), puis on prend les métriques de cette ligne du référentiel.
+- **Pourquoi pas l'exactitude en F2** : 97 % des segments n'ont aucune famille ; un modèle qui dit toujours « non »
+  aurait 0,97. On regarde donc la précision (les fausses alertes) et le rappel (les clauses manquées).
+- **Rappel@k et Hit@k** : notre « rappel@5 » compte les questions qui ont *au moins un* bon passage dans les 5
+  premiers : c'est ce que le référentiel appelle Hit@5. Le LLM lit 5 passages, d'où k = 5.
+- **Exactitude équilibrée** : moyenne des bonnes réponses et des bonnes abstentions ; « toujours s'abstenir » vaut 0,5.
+- **p50 et p95** : la médiane (une question sur deux est plus rapide) et le temps sous lequel passent 95 % des
+  questions ; le p95 montre les cas lents que la moyenne cache.
+- **Essais d'entraînement ≠ résultat final** : les essais (validation) servent à choisir ; le test, évalué une seule
+  fois, mesure. Calculer quelque chose après coup sur des résultats enregistrés est permis s'il est *descriptif* et
+  ne change aucun réglage ; recalculer ce qui n'a pas été sauvegardé demanderait de relancer les modèles sur le
+  test, ce qui est interdit.
+- **Dire ce qui n'est pas mesuré** : une case « non mesurée, parce que… » est plus crédible qu'une case vide.
+- *Relu par Sara : à faire*
+
+### Problèmes et solutions
+- Contrôle de traçabilité sur toute la base : 60 s, trop lent à chaque affichage → contrôle en direct sur les
+  contrats importés (0,5 s) et contrôle complet daté.
+- Fidélité affichée « — » : la valeur est enregistrée sous `f5.reponses` → corrigé, et vérifié par un test.
+- Étiquette coupée au bout d'une barre (F3) → marge droite calculée d'après l'étiquette la plus longue.
+
+### Décisions
+- D-037 (acceptée par Sara le 2026-12-20).
+
+### Prochaine étape
+- Annotations humaines F3 (47 paires) et F5 (25 questions, fidélité) par Sara et Ilyas ; chapitre 7 du rapport à
+  partir des pages F1 à F7.
+
+---
+
 ## 2026-12-15 — Séance 7 : sessions par profil d'utilisateur et tableau de bord administrateur (D-036)
 
 - **Qui** : Sara-hjd (décision D-036, demande de l'encadrant)
