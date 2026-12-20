@@ -1849,3 +1849,49 @@ passe à « vérifié » ou « rejeté », chaque changement est tracé ; (2) le
   ou un relecteur reste bloqué 15 minutes ; un administrateur peut réessayer tout de suite. Ses échecs restent
   enregistrés (`tentatives_connexion`). Limite assumée : le compte le plus puissant n'est plus protégé contre les
   essais répétés de mots de passe ; acceptable en local, à rétablir avant tout déploiement réel.
+
+---
+
+## D-037 — Métriques par fonctionnalité dans le tableau de bord, selon le référentiel d'évaluation de l'encadrant
+
+- **Date** : 2026-12-20
+- **Statut** : **Acceptée (Sara, 2026-12-20)**
+
+### Contexte
+L'encadrant demande que la partie administrateur présente, **pour chaque fonctionnalité**, ses propres métriques,
+la raison de leur choix et les meilleurs résultats obtenus, en suivant le « Référentiel d'évaluation » du modèle de
+rapport de PFA (A : Machine Learning ; B : NLP, LLM, RAG ; C : application). Le tableau de bord de D-036 regroupait
+tous les résultats dans une seule section « Qualité des modèles », sans les relier au référentiel.
+
+### Décision
+1. La section « Qualité des modèles » est **remplacée** par « **Fonctionnalités et métriques** » : une vue
+   d'ensemble (correspondance avec le référentiel), puis une page par fonctionnalité F1 à F7. Chaque page contient :
+   à quoi sert la fonctionnalité ; la ligne du référentiel et pourquoi ; les métriques choisies (définition, sens
+   de variation, raison, limite) ; les résultats (baseline face au modèle retenu, validation face au test) ; les
+   essais d'entraînement et le meilleur résultat ; la conformité au référentiel (métriques et éléments d'analyse :
+   mesuré, calculé après coup, remplacé, non pertinent, non mesuré ou à faire) ; la lecture et les limites.
+2. **Aucun graphique ne disparaît** : la comparaison validation / test, la comparaison des méthodes, la calibration
+   et les courbes d'entraînement sont redistribuées dans les pages F2, F4 et F5.
+3. **Sources** : les chiffres sont **lus** (fichiers de l'évaluation finale, `mlflow.db` en lecture seule, base de
+   l'application) ; les rares chiffres absents de ces fichiers citent leur fichier d'analyse.
+4. **Essais d'entraînement** : affichés avec leur jeu (validation, dev ContractNLI, ou train pour un réglage) et la
+   mention qu'ils ne sont **jamais mesurés sur le test**.
+5. **F3** : les 41 alertes sur 47 paires de la règle v1 sont affichées à côté de la référence « toujours alerter »
+   (47 sur 47), avec la mention qu'**aucune qualité n'est mesurée** tant que les annotations de Sara et d'Ilyas ne
+   sont pas faites.
+6. **Calculs faits après le test** (Sara, 2026-12-20) :
+   - **latence p50 / p95** du RAG, calculée à partir des durées par question déjà enregistrées
+     (`evaluation_finale_{val,test}_reponses.jsonl`) ; de même, la répartition des issues du RAG (champ « raison ») ;
+   - **matrice de confusion et PR-AUC de F2** : **non calculables**. Les scores et prédictions du test n'ont pas
+     été sauvegardés (`evaluation/evaluation_finale.py` n'écrit que les agrégats), et la matrice ne se déduit pas
+     de la précision et du rappel (l'effectif des positifs par segment n'est pas enregistré). Rien n'est relancé ;
+     l'absence est expliquée dans la page F2.
+
+### Règle
+**Tout calcul fait après le test sur des résultats enregistrés est descriptif, étiqueté comme tel, et ne sert à
+aucun réglage.** Mention affichée : « Calculé après coup le 2026-12-20 à partir des résultats enregistrés de
+l'évaluation finale ; n'a servi à aucun réglage. »
+
+### Ce qui ne change pas
+Aucun modèle, seuil ni fichier de résultats n'est modifié (empreintes relevées avant et après ; `test_gel.py` au
+vert). Le jeu de test n'est pas rouvert.
