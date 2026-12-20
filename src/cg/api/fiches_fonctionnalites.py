@@ -51,7 +51,7 @@ STATUTS = {
 CONTROLE_COMPLET = {"date": "2026-12-20", "segments": 117370, "contrats": 526, "non_tracables": 0,
                     "commande": "même requête que cg.stockage.depot.compter_segments_non_tracables, sur toute la base"}
 # Dernière exécution complète des tests (mise à jour à chaque séance qui les relance).
-TESTS = {"date": "2026-12-20", "pytest": "124 réussis sur 124", "playwright": "10 réussis sur 10",
+TESTS = {"date": "2026-12-20", "pytest": "120 réussis sur 120", "playwright": "12 réussis sur 12",
          "lint": "0 problème", "build": "réussi"}
 
 # Issues du RAG (champ « raison » des réponses enregistrées), regroupées en 4 catégories lisibles.

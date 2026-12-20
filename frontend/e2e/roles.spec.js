@@ -48,7 +48,7 @@ test('administrateur : tableau de bord en 5 sections, aucun contenu de contrat',
   await expect(page.getByRole('heading', { name: 'Tableau de bord' })).toBeVisible()
   await expect(page.getByText('Importer un contrat')).toHaveCount(0)
   await expect(page.getByText(/Jeu de test évalué une seule fois, le 2026-11-30/)).toBeVisible()
-  await expect(page.getByText('Validation et test, côte à côte')).toBeVisible()
+  await expect(page.getByText('Chaque fonctionnalité face au référentiel')).toBeVisible()
   await page.getByRole('tab', { name: 'Registre du gel' }).click()
   await expect(page.getByText(/Conforme au gel — D-031/)).toBeVisible()
   await page.getByRole('tab', { name: 'Utilisation' }).click()
