@@ -165,6 +165,21 @@ résultats, selon le « Référentiel d'évaluation » du modèle de rapport (A 
 - Contrôles : 120 tests Python, 12 tests d'interface, `test_gel.py` au vert ; empreintes des fichiers de résultats
   identiques avant et après.
 
+## Éléments pour le rapport (2026-12-21, `docs/rapport/`)
+
+Calculs **descriptifs**, sans rouvrir le test et sans changer aucun modèle ni seuil (empreintes identiques avant et après).
+- **Courbes d'apprentissage** (lues dans MLflow) : F2 CUAD retenu, macro-F1 de validation 0,510 → 0,614 → 0,625
+  (meilleure époque : 3, la dernière) ; confidentialité 0,851 → 0,845 → 0,862 ; NLI : perte seule (pas de métrique
+  du dev par époque, 2 époques fixées d'avance).
+- **Matrices de confusion et PR-AUC sur la validation**, aux seuils figés : PR-AUC durée 0,775, résiliation 0,555,
+  responsabilité 0,707, confidentialité (dev) 0,913. F4 : matrice 3 × 3 sur le dev. Elle n'existe pas sur le test,
+  dont les prédictions n'ont pas été sauvegardées.
+- **Ressources** : trois Legal-BERT small d'environ 35 M de paramètres (134 Mio chacun) ; LLM 8,2 B en Q4_K_M
+  (6,1 GB chargé). Une question RAG occupe ≈ 1,6 Gio pour l'API et ≈ 6 Gio pour le LLM. L'entraînement de F2 CUAD a
+  pris ≈ 46,5 min.
+- **Résultats publiés** (CUAD Table 2, ContractNLI Tables 3 et 4) recopiés avec la page. Ils ne se comparent
+  pas directement aux nôtres (tâche, unité et moyennes différentes).
+
 ## Évaluation finale sur le test (exécution unique, 2026-11-30, D-033 signée)
 
 | Fonctionnalité | Validation | **Test** (IC 95 %) |

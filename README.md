@@ -236,6 +236,8 @@ pas été ouvert. Tâche différente de l'article CUAD : chiffres non comparable
 - [docs/CONVENTIONS.md](docs/CONVENTIONS.md) : règles absolues, conventions de code et de Git, définition de « terminé ».
 - [docs/PROGRESS.md](docs/PROGRESS.md) : journal des séances et bilans hebdomadaires.
 - [docs/decisions.md](docs/decisions.md) : registre des décisions techniques.
+- [docs/rapport/](docs/rapport/README.md) : éléments pour le rapport (courbes d'apprentissage, matrices de confusion et
+  PR-AUC sur la validation, réglages, ressources, annexes, résultats publiés, risques et tâches).
 
 ## Équipe
 

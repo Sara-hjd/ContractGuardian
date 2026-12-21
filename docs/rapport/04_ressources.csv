@@ -1,0 +1,46 @@
+categorie,element,mesure,valeur,unite,methode
+disque,f2-cuad,taille du fichier de poids,133.8,Mio,os.stat
+disque,f2-cuad,taille du dossier du modèle,134.7,Mio,somme des fichiers
+paramètres,f2-cuad,nombre de paramètres,35069955,paramètres,en-tête safetensors
+disque,f2-resiliation,taille du fichier de poids,6.2,Mio,os.stat
+paramètres,f2-resiliation,coefficients de la régression logistique,182149,paramètres,joblib (coef_ + intercept_)
+paramètres,f2-resiliation,taille du vocabulaire TF-IDF,182148,n-grammes,joblib
+disque,f2-confidentialite,taille du fichier de poids,133.8,Mio,os.stat
+disque,f2-confidentialite,taille du dossier du modèle,134.7,Mio,somme des fichiers
+paramètres,f2-confidentialite,nombre de paramètres,35068929,paramètres,en-tête safetensors
+disque,f4-nli,taille du fichier de poids,133.8,Mio,os.stat
+disque,f4-nli,taille du dossier du modèle,134.7,Mio,somme des fichiers
+paramètres,f4-nli,nombre de paramètres,35069955,paramètres,en-tête safetensors
+disque,calibration,taille du fichier,536,octets,os.stat
+disque,embeddings bge-small-en-v1.5,taille du cache Hugging Face,256.5,Mio,somme des fichiers
+paramètres,embeddings bge-small-en-v1.5,nombre de paramètres,33360512,paramètres,en-tête safetensors
+disque,qwen3-vl:8b-instruct,taille annoncée par ollama list,6.2 GB,,ollama list
+paramètres,qwen3-vl:8b-instruct,parameters (premier bloc de ollama show),8.2B,,ollama show
+paramètres,qwen3-vl:8b-instruct,quantization (premier bloc de ollama show),Q4_K_M,,ollama show
+durée d'entraînement,f2-cuad,création du journal → écriture du modèle,46.5,minutes,data/processed/progression_transformer_poids_racine.log (2026-11-23 03:09:44) → models/f2-cuad-legal-bert-small-poids-racine/model.safetensors (03:56:12) ; inclut chargement des données et évaluation
+durée d'entraînement,f4-nli,création du journal → écriture du modèle,5.9,minutes,data/processed/progression_nli.log (2026-11-23 04:15:40) → models/f4-nli-legal-bert-small/model.safetensors (04:21:33) ; inclut chargement des données et évaluation
+durée d'entraînement,f2-confidentialite,durée,non enregistrée,,ni MLflow (durée 0) ni journal horodaté
+durée d'entraînement,f2-resiliation,durée,non enregistrée,,ni MLflow (durée 0) ni journal horodaté
+mémoire pendant une question,1re question (à froid),API : empreinte mémoire avant,499,Mio,"footprint (macOS) : mémoire propre au processus, GPU (Metal) et compressée comprises, pages de fichiers mappés exclues"
+mémoire pendant une question,1re question (à froid),API : mémoire résidente (RSS) avant,595,Mio,"psutil RSS : pages résidentes, fichiers mappés compris (poids du LLM), mémoire GPU allouée et compressée exclues"
+mémoire pendant une question,1re question (à froid),API : empreinte mémoire pic pendant la question,1686,Mio,"footprint (macOS) : mémoire propre au processus, GPU (Metal) et compressée comprises, pages de fichiers mappés exclues"
+mémoire pendant une question,1re question (à froid),API : mémoire résidente (RSS) pic pendant la question,770,Mio,"psutil RSS : pages résidentes, fichiers mappés compris (poids du LLM), mémoire GPU allouée et compressée exclues"
+mémoire pendant une question,1re question (à froid),Ollama : empreinte mémoire avant,85,Mio,"footprint (macOS) : mémoire propre au processus, GPU (Metal) et compressée comprises, pages de fichiers mappés exclues"
+mémoire pendant une question,1re question (à froid),Ollama : mémoire résidente (RSS) avant,291,Mio,"psutil RSS : pages résidentes, fichiers mappés compris (poids du LLM), mémoire GPU allouée et compressée exclues"
+mémoire pendant une question,1re question (à froid),Ollama : empreinte mémoire pic pendant la question,2652,Mio,"footprint (macOS) : mémoire propre au processus, GPU (Metal) et compressée comprises, pages de fichiers mappés exclues"
+mémoire pendant une question,1re question (à froid),Ollama : mémoire résidente (RSS) pic pendant la question,6796,Mio,"psutil RSS : pages résidentes, fichiers mappés compris (poids du LLM), mémoire GPU allouée et compressée exclues"
+mémoire pendant une question,1re question (à froid),durée de la requête,12.2,s,httpx (côté client)
+mémoire pendant une question,1re question (à froid),issue,réponse citée,,réponse de l'API
+mémoire pendant une question,2e question (à chaud),API : empreinte mémoire avant,1612,Mio,"footprint (macOS) : mémoire propre au processus, GPU (Metal) et compressée comprises, pages de fichiers mappés exclues"
+mémoire pendant une question,2e question (à chaud),API : mémoire résidente (RSS) avant,228,Mio,"psutil RSS : pages résidentes, fichiers mappés compris (poids du LLM), mémoire GPU allouée et compressée exclues"
+mémoire pendant une question,2e question (à chaud),API : empreinte mémoire pic pendant la question,1616,Mio,"footprint (macOS) : mémoire propre au processus, GPU (Metal) et compressée comprises, pages de fichiers mappés exclues"
+mémoire pendant une question,2e question (à chaud),API : mémoire résidente (RSS) pic pendant la question,228,Mio,"psutil RSS : pages résidentes, fichiers mappés compris (poids du LLM), mémoire GPU allouée et compressée exclues"
+mémoire pendant une question,2e question (à chaud),Ollama : empreinte mémoire avant,2569,Mio,"footprint (macOS) : mémoire propre au processus, GPU (Metal) et compressée comprises, pages de fichiers mappés exclues"
+mémoire pendant une question,2e question (à chaud),Ollama : mémoire résidente (RSS) avant,6231,Mio,"psutil RSS : pages résidentes, fichiers mappés compris (poids du LLM), mémoire GPU allouée et compressée exclues"
+mémoire pendant une question,2e question (à chaud),Ollama : empreinte mémoire pic pendant la question,2571,Mio,"footprint (macOS) : mémoire propre au processus, GPU (Metal) et compressée comprises, pages de fichiers mappés exclues"
+mémoire pendant une question,2e question (à chaud),Ollama : mémoire résidente (RSS) pic pendant la question,6251,Mio,"psutil RSS : pages résidentes, fichiers mappés compris (poids du LLM), mémoire GPU allouée et compressée exclues"
+mémoire pendant une question,2e question (à chaud),durée de la requête,4.4,s,httpx (côté client)
+mémoire pendant une question,2e question (à chaud),issue,réponse citée,,réponse de l'API
+mémoire pendant une question,après les questions,ollama ps : taille du modèle chargé (qwen3-vl:8b-instruct),6.1 GB,,ollama ps ; processeur : 100% GPU
+mémoire pendant une question,machine,mémoire physique totale,24,Gio,psutil
+mémoire pendant une question,contexte,contrat et question,"contrat n° 638 (corpus personnel, D-034) ; « What is the term of this agreement? » ; mode RAG",,arm64

@@ -1,0 +1,12 @@
+modele,run_mlflow,gel_D031,epoque,perte_entrainement,macro_f1_validation,jeu_validation,meilleure_epoque,epoques,taux_apprentissage,taille_lot,longueur_max
+"F2 CUAD, poids atténué (racine)",46221b6d58cf48a0bd5660f247456f30,"retenu (durée, responsabilité)",1,0.1174,0.5104,validation CUAD,3,3,5e-05,32,256
+"F2 CUAD, poids atténué (racine)",46221b6d58cf48a0bd5660f247456f30,"retenu (durée, responsabilité)",2,0.0712,0.6145,validation CUAD,3,3,5e-05,32,256
+"F2 CUAD, poids atténué (racine)",46221b6d58cf48a0bd5660f247456f30,"retenu (durée, responsabilité)",3,0.0505,0.625,validation CUAD,3,3,5e-05,32,256
+"F2 CUAD, poids = négatifs / positifs",f10630170d6645e1bfd83f118e0606b0,écarté,1,0.5416,0.385,validation CUAD,3,3,5e-05,32,256
+"F2 CUAD, poids = négatifs / positifs",f10630170d6645e1bfd83f118e0606b0,écarté,2,0.324,0.5008,validation CUAD,3,3,5e-05,32,256
+"F2 CUAD, poids = négatifs / positifs",f10630170d6645e1bfd83f118e0606b0,écarté,3,0.2411,0.5064,validation CUAD,3,3,5e-05,32,256
+F2 confidentialité,0e5cdf5ef0d54312a014c6fc9482ed59,retenu,1,0.4192,0.8509,dev ContractNLI,3,3,5e-05,32,256
+F2 confidentialité,0e5cdf5ef0d54312a014c6fc9482ed59,retenu,2,0.2518,0.8454,dev ContractNLI,3,3,5e-05,32,256
+F2 confidentialité,0e5cdf5ef0d54312a014c6fc9482ed59,retenu,3,0.1761,0.8622,dev ContractNLI,3,3,5e-05,32,256
+F4 NLI (paires),3a33b7d1b47046b8aac764012d55439b,retenu,1,0.475,non enregistré,dev ContractNLI,non choisie (dernière époque gardée),2,5e-05,32,128
+F4 NLI (paires),3a33b7d1b47046b8aac764012d55439b,retenu,2,0.2471,non enregistré,dev ContractNLI,non choisie (dernière époque gardée),2,5e-05,32,128
