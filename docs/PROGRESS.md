@@ -73,6 +73,78 @@ Un bilan hebdomadaire est rédigé pour l'encadrant.
 
 ## Séances
 
+## 2026-12-21 — Séance 9 : éléments pour le rapport (`docs/rapport/`)
+
+- **Qui** : Sara-hjd (liste de huit éléments à produire à partir du dépôt, sans rouvrir le test)
+- **Branche** : `docs/rapport-elements`
+- **Objectif** : produire les éléments manquants du rapport, sous forme de fichiers, avec la source de chaque chiffre.
+
+### Fait
+- **Courbes d'apprentissage** lues dans MLflow, sans réentraînement :
+  - F2 CUAD retenu : macro-F1 de validation 0,510 → 0,614 → 0,625 ;
+  - confidentialité : 0,851 → 0,845 → 0,862 ;
+  - NLI : perte seule, sans métrique du dev par époque.
+- **Matrices de confusion et PR-AUC** sur la validation et le dev, aux seuils figés. Le recalcul est contrôlé
+  sur les chiffres déjà enregistrés. PR-AUC : 0,775, 0,555, 0,707 et 0,913. F4 : matrice 3 × 3 sur le dev.
+  Il n'y a pas de matrice sur le test : ses prédictions n'ont pas été sauvegardées.
+- **Réglages** déjà mesurés : segmentation, fusion, top-k, BM25 / dense / hybride, poids des positifs. La courbe
+  du seuil d'abstention est recalculée sur le train et contrôlée sur MLflow.
+- **Ressources** : taille et nombre de paramètres de chaque modèle. La mémoire pendant une question RAG du
+  corpus personnel est de ≈ 1,6 Gio pour l'API et ≈ 6 Gio pour le LLM. Les durées d'entraînement sont
+  approchées par les dates des fichiers.
+- **Captures** Playwright (gardées en local) : export JSON et PDF, comparaison V1/V2, onglet Hypothèse, gestion
+  des utilisateurs, liste des documents masquée.
+- **Annexes** : registre D-001 à D-037, dictionnaire des données (tables des comptes ajoutées), installation et
+  démonstration.
+- **Résultats publiés** de CUAD et ContractNLI, recopiés depuis les PDF avec le numéro de table et la page.
+- **Risques et tâches** : la colonne « Responsable » est une proposition à confirmer ; durées prévues (cahier) et
+  réelles (journal).
+- **Contrôles** : pytest 120, `test_gel.py` 2, lint 0 ; empreintes des résultats, de `mlflow.db` et des modèles
+  identiques avant et après.
+
+### Avancement
+
+| Fonctionnalité | Statut | Commentaire |
+|---|---|---|
+| F1 à F7 | Inchangé (voir séance 8) | aucune modification de code applicatif, de modèle ni de seuil |
+
+- **Étape du planning** : S8, rapport. Reste à faire : les annotations F3 et F5 (Sara et Ilyas), la validation
+  de la colonne « Responsable », puis l'intégration des éléments dans le rapport.
+
+### Ce que j'ai compris
+- **Courbe d'apprentissage** : on suit, époque par époque, la perte sur l'entraînement (le modèle apprend-il ?)
+  et une métrique sur la validation (généralise-t-il ?). Si la perte baisse alors que la validation se dégrade,
+  c'est du sur-apprentissage. Chez nous, les deux vont dans le bon sens, mais avec seulement 3 points par courbe.
+- **Matrice de confusion** : elle range les prédictions en vrais et faux positifs, et en vrais et faux négatifs.
+  Elle montre *quelle* erreur le modèle fait (par exemple, F4 dit trop souvent « implique » à la place de
+  « non mentionné »), ce qu'un F1 seul ne montre pas.
+- **PR-AUC** : c'est l'aire sous la courbe précision-rappel quand on fait varier le seuil. Elle ne dépend donc pas
+  du seuil choisi. Un modèle au hasard obtient à peu près la part de positifs (≈ 1 % ici). C'est la bonne mesure
+  quand les positifs sont rares.
+- **Pourquoi la validation et pas le test** : la validation a déjà servi à choisir les seuils, donc la mesurer
+  à nouveau est permis, mais optimiste (précision exactement 0,50 = le seuil de précision minimale de D-012).
+  Pour la matrice du test, il faudrait relancer le modèle sur le test, ce qui est interdit (D-033).
+- **Mémoire sur un Mac** : le RSS ne voit pas la mémoire du GPU, et l'empreinte (`footprint`) ne voit pas un
+  fichier de poids lu directement depuis le disque. Il faut donc choisir la mesure adaptée à chaque processus.
+- **Comparer à un article** : avant de comparer deux chiffres, on vérifie que la tâche, l'unité et la façon de
+  faire la moyenne sont les mêmes. Ici elles diffèrent : les articles donnent un ordre de grandeur, pas un classement.
+- *Relu par Sara : à faire*
+
+### Problèmes et solutions
+- Le RSS de l'API paraissait trop faible : il ne compte pas la mémoire du GPU. On ajoute la mesure `footprint`,
+  puis on refait la mesure à froid (API relancée, LLM déchargé).
+- La liste des documents montre des titres de documents personnels. Elle est masquée pendant les captures.
+
+### Décisions
+- Aucune nouvelle décision. Les éléments suivent D-033 (le test n'est pas rouvert) et D-037 (les calculs faits
+  après coup sont descriptifs).
+
+### Prochaine étape
+- Valider la colonne « Responsable » et les durées « à confirmer » ; faire les annotations F3 et F5 ; intégrer
+  `docs/rapport/` dans le rapport.
+
+---
+
 ## 2026-12-20 — Séance 8 : métriques par fonctionnalité selon le référentiel de l'encadrant (D-037)
 
 - **Qui** : Sara-hjd (demande de l'encadrant ; choix de Sara : remplacer « Qualité des modèles », latence après coup)

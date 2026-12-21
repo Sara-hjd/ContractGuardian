@@ -1,0 +1,5 @@
+tache,famille,jeu,segments,positifs,seuil_fige,VP,FP,FN,VN,precision,rappel,f1,pr_auc,pr_auc_hasard
+F2,durée,validation CUAD,11465,139,0.27,120,120,19,11206,0.5,0.8633,0.6332,0.7747,0.0121
+F2,résiliation,validation CUAD,11465,94,0.54,49,49,45,11322,0.5,0.5213,0.5104,0.5549,0.0082
+F2,responsabilité,validation CUAD,11465,101,0.34,77,76,24,11288,0.5033,0.7624,0.6063,0.7073,0.0088
+F2,confidentialité,dev ContractNLI,2872,527,0.95,460,80,67,2265,0.8519,0.8729,0.8622,0.9126,0.1835

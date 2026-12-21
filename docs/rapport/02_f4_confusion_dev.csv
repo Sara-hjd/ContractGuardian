@@ -1,0 +1,4 @@
+vrai \ prédit,NotMentioned,Entailment,Contradiction,total
+NotMentioned,285,121,17,423
+Entailment,35,472,12,519
+Contradiction,28,17,50,95
