@@ -180,6 +180,14 @@ Calculs **descriptifs**, sans rouvrir le test et sans changer aucun modèle ni s
 - **Résultats publiés** (CUAD Table 2, ContractNLI Tables 3 et 4) recopiés avec la page. Ils ne se comparent
   pas directement aux nôtres (tâche, unité et moyennes différentes).
 
+## Compléments du cahier PFA-13 (2027-01-01, validation seulement)
+
+- **Longueur des clauses** (CUAD train + validation, 2 691 clauses) : médiane 18 tokens (durée), 56 (résiliation),
+  66 (responsabilité). 27 clauses (1,0 %) dépassent la fenêtre de 256 tokens de Legal-BERT small.
+- **Robustesse rédactionnelle de F5** : 30 questions de validation, 2 variantes chacune (synonymes, ordre des mots),
+  écrites par Sara et Ilyas. Protocole et script prêts ; **mesure en attente des variantes** ; descriptive (D-037).
+- **Questions F5** : 25 questions dont 10 sans réponse, **D-038 proposée** (en attente de décision).
+
 ## Évaluation finale sur le test (exécution unique, 2026-11-30, D-033 signée)
 
 | Fonctionnalité | Validation | **Test** (IC 95 %) |

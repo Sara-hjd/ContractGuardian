@@ -1,8 +1,10 @@
 # Guide de rédaction — 25 questions pour F5 (cahier des charges)
 
-*Pour : Sara et Ilyas. **Version 2, 2026-11-30** : ajout de **5 questions de définition** pour le
-mode « Expliquer un terme » (décision D-027) et d'une colonne `mode`. Aucune question n'avait encore
-été écrite avec la version 1.*
+*Pour : Sara et Ilyas. **Version 3, 2027-01-01** : **10 questions sans réponse** sur les 25, comme le
+demande le cahier PFA-13 (section 05 : « constituer 25 requêtes et 10 questions sans réponse »), avec
+**9 questions sans réponse sur un contrat** au lieu d'« au moins 8 » ; décision **D-038, proposée**, à
+confirmer par l'encadrant. Version 2 (2026-11-30) : ajout de 5 questions de définition pour le mode
+« Expliquer un terme » (D-027) et d'une colonne `mode`. Aucune question n'a encore été écrite.*
 
 ## But
 
@@ -17,13 +19,19 @@ L'application a **deux modes** (D-027) :
 
 ## Ce qu'il faut produire
 
-- **25 questions** au total :
-  - **20 questions sur un contrat** (`mode = contrat`), dont **au moins 8 sans réponse** dans le
+- **25 questions** au total, dont **exactement 10 sans réponse** (D-038, proposée) :
+  - **20 questions sur un contrat** (`mode = contrat`) : **11 avec réponse** et **9 sans réponse** dans le
     contrat visé (le système doit s'abstenir) ;
   - **5 questions de définition** (`mode = explication`) sur des termes des quatre familles (par
-    exemple « What is a liability cap? », « What does termination for convenience mean? ») : au moins
+    exemple « What is a liability cap? », « What does termination for convenience mean? ») :
     **4 avec réponse** dans le corpus explicatif et **1 sans réponse** (un terme absent du corpus, pour
     vérifier que le système s'abstient).
+
+| | Avec réponse | Sans réponse | Total |
+|---|---|---|---|
+| Questions sur un contrat | 11 | 9 | 20 |
+| Questions de définition | 4 | 1 | 5 |
+| **Total** | **15** | **10** | **25** |
 - Questions sur un contrat : sur des contrats de **validation** CUAD déjà dans la base (liste : clé `"val"` de
   `data/splits/cuad_v1_splits.json`) — **jamais** des contrats de test.
 - Varier : durée, résiliation, responsabilité, confidentialité, et d'autres sujets (paiement, droit

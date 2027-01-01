@@ -73,6 +73,68 @@ Un bilan hebdomadaire est rédigé pour l'encadrant.
 
 ## Séances
 
+## 2027-01-01 — Séance 10 : compléments demandés par le cahier PFA-13
+
+- **Qui** : Sara-hjd (trois compléments du cahier PFA-13 ; choix de Sara : variantes écrites par Sara et Ilyas,
+  répartition 20 + 5 pour D-038)
+- **Branche** : `docs/complements-pfa13`
+- **Objectif** : ajouter l'analyse de la longueur des clauses, préparer le test de robustesse rédactionnelle de F5
+  et proposer 25 questions F5 dont 10 sans réponse. Validation seulement, le test reste fermé (D-033, D-037).
+
+### Fait
+- **Longueur des clauses** (`docs/rapport/09_longueur_clauses.md`, `.csv`, figure locale) sur CUAD train +
+  validation : 2 691 clauses des 3 familles. Médiane en tokens : durée 18, résiliation 56, responsabilité 66.
+  Seules 27 clauses (1,0 %) dépassent 256 tokens, dont 16 dans Post-Termination Services.
+  La confidentialité n'est pas dans CUAD (D-002), donc elle n'est pas mesurée.
+- **Robustesse rédactionnelle** (`docs/rapport/10_robustesse.md`) : 30 questions de validation avec réponse
+  tirées (une par catégorie, graine 0) ; modèle à remplir `data/annotations/f5_robustesse/variantes_v1.csv` ;
+  guide `docs/annotation/GUIDE_F5_ROBUSTESSE.md` ; script de mesure prêt (Rappel@5 de l'hybride, taux
+  d'abstention du RAG). **La mesure n'est pas faite** : les variantes sont des annotations humaines.
+- **Questions F5** : `GUIDE_F5_QUESTIONS.md` passe en version 3 (25 questions, dont 10 sans réponse) ;
+  **D-038 proposée** dans `docs/decisions.md`.
+- **Contrôles** : pytest 121, `test_gel.py` 2, lint 0 ; empreintes des résultats, des modèles et de `mlflow.db`
+  identiques avant et après.
+
+### Avancement
+
+| Fonctionnalité | Statut | Commentaire |
+|---|---|---|
+| F1 à F7 | Inchangé (voir séance 8) | aucun modèle, seuil ni code applicatif modifié |
+| F5 | Robustesse en attente | 60 variantes à écrire (R01–R15 Sara, R16–R30 Ilyas), puis une commande |
+
+- **Étape du planning** : S8, rapport. Reste à faire : les variantes de robustesse, la décision sur D-038 (et
+  D-021), les annotations F3 et F5, puis l'intégration de `docs/rapport/` dans le rapport.
+
+### Ce que j'ai compris
+- **Analyse exploratoire (EDA)** : avant de juger un modèle, on regarde les données. Ici, la question est :
+  les clauses tiennent-elles dans la fenêtre du modèle (256 tokens) ? Oui pour 99 % d'entre elles.
+- **Caractères et tokens** : le modèle ne lit pas des caractères mais des tokens (morceaux de mots). En moyenne,
+  un token fait ici 4 à 5 caractères. La limite qui compte pour le modèle est donc celle en tokens.
+- **Médiane et quartiles** : la médiane coupe les clauses en deux moitiés ; Q1 et Q3 encadrent la moitié du
+  milieu. On les préfère à la moyenne, qui est tirée vers le haut par quelques clauses très longues.
+- **Robustesse rédactionnelle** : un bon système doit trouver la même réponse si on pose la même question avec
+  d'autres mots. Pour le vérifier, on compare le Rappel@5 sur les questions d'origine et sur leurs variantes.
+- **Pourquoi des variantes écrites à la main** : des variantes générées par un modèle seraient des données
+  synthétiques, et elles pourraient ressembler à ce que le modèle sait déjà trouver. Écrites par nous, elles
+  sont plus proches de vraies questions d'utilisateurs.
+- **Descriptif, pas de réglage** : même si une variante fait baisser le rappel, on ne change ni le seuil ni le
+  top-k. Sinon la validation servirait deux fois et les chiffres deviendraient optimistes (D-037).
+- *Relu par Sara : à faire*
+
+### Problèmes et solutions
+- matplotlib 3.11 a renommé l'option `labels` de `boxplot` en `tick_labels` : le script est corrigé.
+- La base `cg-postgres` était arrêtée : relancée avec `docker start`.
+
+### Décisions
+- **D-038 proposée** (25 questions F5, dont 10 sans réponse : 20 sur contrats, 9 sans réponse ; 5 de définition,
+  1 sans réponse). En attente de la décision de Sara.
+
+### Prochaine étape
+- Écrire et relire les 60 variantes, lancer `evaluation/rapport_robustesse.py`, compléter `10_robustesse.md` ;
+  décider D-038.
+
+---
+
 ## 2026-12-21 — Séance 9 : éléments pour le rapport (`docs/rapport/`)
 
 - **Qui** : Sara-hjd (liste de huit éléments à produire à partir du dépôt, sans rouvrir le test)
