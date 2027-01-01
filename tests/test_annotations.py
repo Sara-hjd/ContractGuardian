@@ -24,9 +24,12 @@ COLONNES = {
     # Fidélité des réponses du RAG (D-026) : identifiants seulement, jamais la réponse ni les passages.
     "f5_fidelite/reponses_v1.csv": {"id_reponse", "configuration", "titre", "categorie", "segments_cites"},
     "f5_fidelite/": {"id_reponse", "annotateur", "etiquette", "date"},
+    # Robustesse rédactionnelle (PFA-13) : deux reformulations humaines par question ; la question d'origine
+    # (texte du jeu CUAD) reste dans data/processed/, jamais ici.
+    "f5_robustesse/": {"id_question", "titre", "categorie", "variante_synonymes", "variante_ordre", "auteur", "date"},
 }
 LONGUEUR_MAX = {"question": 300, "titre": 200, "categories_a": 200, "categories_b": 200, "configuration": 80,
-                "categorie": 60, "segments_cites": 80}
+                "categorie": 60, "segments_cites": 80, "variante_synonymes": 300, "variante_ordre": 300}
 
 
 def _colonnes_attendues(chemin: Path) -> set[str]:

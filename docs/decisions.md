@@ -1895,3 +1895,50 @@ l'évaluation finale ; n'a servi à aucun réglage. »
 ### Ce qui ne change pas
 Aucun modèle, seuil ni fichier de résultats n'est modifié (empreintes relevées avant et après ; `test_gel.py` au
 vert). Le jeu de test n'est pas rouvert.
+
+---
+
+## D-038 — Questions F5 : 25 questions dont 10 sans réponse (cahier PFA-13)
+
+- **Date** : 2027-01-01
+- **Statut** : **Proposée** (demande de Sara, 2027-01-01 ; répartition choisie par Sara ; à confirmer par l'encadrant)
+
+### Contexte
+Le cahier « PFA-13 / ClauseScope » (`Cahiers_des_charges_PFA_IADB.pdf`, p. 28-29, EMSI / IADB, PFA 2026-2027)
+décrit un sujet très proche du nôtre. Sa section 05 demande : « constituer 25 requêtes et 10 questions sans
+réponse ; test de robustesse rédactionnelle ». Notre guide (`docs/annotation/GUIDE_F5_QUESTIONS.md`, version 2)
+prévoyait 25 questions dont **au moins 8** sans réponse sur un contrat et 1 définition sans réponse. Aucune
+question n'a encore été écrite : changer la répartition ne coûte rien.
+
+C'est un **troisième** cahier de référence, à côté du cahier ContractGuardian et du cahier technique « 360 »
+(D-021, toujours en attente de l'encadrant).
+
+### Options
+1. **25 questions dont 10 sans réponse, 5 définitions gardées** : 20 questions sur un contrat (11 avec réponse,
+   9 sans) et 5 définitions (4 avec, 1 sans).
+   - ➕ Répond à la lecture la plus directe du cahier ; le mode « Expliquer un terme » (D-027) reste évalué par
+     des questions humaines ; le travail d'annotation ne change pas.
+   - ➖ Seulement 11 questions sur un contrat avec réponse : les mesures avec réponse reposent sur peu de cas.
+2. **25 questions sur un contrat dont 10 sans réponse**, sans définitions.
+   - ➕ Plus de questions sur les contrats.
+   - ➖ Le mode explicatif n'est plus évalué par des questions humaines.
+3. **35 questions** (25 avec réponse + 10 sans réponse), autre lecture possible du cahier.
+   - ➕ Plus de cas avec réponse.
+   - ➖ 10 questions de plus à écrire et à vérifier.
+
+### Proposition
+**Option 1** (choisie par Sara). La phrase du cahier est ambiguë (« 25 requêtes et 10 questions sans
+réponse ») : la lecture retenue, « 25 dont 10 », est à **confirmer par l'encadrant**. Si la lecture « 35 »
+est retenue, il suffit d'ajouter 10 questions avec réponse sans rien défaire.
+
+### Mise en œuvre (faite, réversible)
+`docs/annotation/GUIDE_F5_QUESTIONS.md` passe en version 3 (tableau 11 + 9 + 4 + 1). Aucun code ne dépend de
+cette répartition.
+
+### Compléments PFA-13 préparés dans la même séance (sans décision nouvelle)
+- Longueur des clauses par famille et par catégorie (train + validation) : `evaluation/rapport_longueur_clauses.py`.
+- Test de robustesse rédactionnelle (validation, descriptif selon D-037) : 30 questions, deux variantes
+  chacune **écrites par Sara et Ilyas** (`docs/annotation/GUIDE_F5_ROBUSTESSE.md`).
+
+### Décision
+*En attente.*

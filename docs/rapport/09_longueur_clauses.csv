@@ -1,0 +1,14 @@
+niveau,nom,famille,clauses,contrats,car_min,car_q1,car_mediane,car_q3,car_max,car_moyenne,tok_min,tok_q1,tok_mediane,tok_q3,tok_max,tok_moyenne,part_tok_sup_256,nb_tok_sup_256
+famille,durée,durée,1413,400,1,17.0,85.0,224.0,2586,145.1,1,4.0,18.0,45.0,480,30.0,0.0021,3
+famille,résiliation,résiliation,573,236,12,160.0,288.0,491.0,2063,378.2,2,31.0,56.0,96.0,397,75.7,0.0314,18
+famille,responsabilité,responsabilité,705,231,33,211.0,335.0,507.0,1887,394.4,7,41.0,66.0,100.0,379,77.3,0.0085,6
+catégorie,Agreement Date,durée,383,377,3,13.0,16.0,22.0,104,18.4,1,4.0,4.0,7.0,48,5.8,0.0,0
+catégorie,Effective Date,durée,363,320,1,15.0,20.0,63.5,717,60.2,1,4.0,6.0,16.0,144,13.6,0.0,0
+catégorie,Expiration Date,durée,384,335,12,137.0,194.5,289.5,1478,232.3,3,27.0,39.0,59.0,304,47.0,0.0026,1
+catégorie,Renewal Term,durée,179,150,13,189.5,273.0,354.0,2586,305.9,3,36.0,55.0,68.5,480,60.9,0.0112,2
+catégorie,Notice Period To Terminate Renewal,durée,104,95,13,214.0,298.0,357.25,961,308.7,3,41.0,58.0,70.0,221,60.6,0.0,0
+catégorie,Termination For Convenience,résiliation,205,154,34,111.0,160.0,251.0,2063,222.7,6,22.0,32.0,52.0,397,44.6,0.0098,2
+catégorie,Post-Termination Services,résiliation,368,153,12,240.0,378.0,607.0,1778,464.8,2,46.0,72.5,119.0,379,93.1,0.0435,16
+catégorie,Cap On Liability,responsabilité,554,231,33,201.0,312.5,490.25,1887,379.9,7,38.25,63.0,94.0,379,73.9,0.009,5
+catégorie,Uncapped Liability,responsabilité,151,98,33,262.0,427.0,580.0,1624,447.7,7,55.5,82.0,114.5,341,89.6,0.0066,1
+ensemble,3 familles,,2691,402,1,54.0,200.0,361.0,2586,260.0,1,13.0,39.0,71.0,480,52.1,0.01,27
